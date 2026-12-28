@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="toolbar">
+  <div>
+    <div class="swiss-stamp" style="margin-bottom: 0.25rem;">[07 // CRYPTOGRAPHIC CHAIN OF CUSTODY]</div>
+    <h3 style="font-size: 1.35rem; font-weight: 800; letter-spacing: -0.03em;">Forensic Artifacts &amp; Custody</h3>
+    <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.2rem; font-family: var(--font-mono);">
+      SHA-256 MANIFEST: <code>{{ output_dir }}</code>
+    </p>
+  </div>
+  <div class="toolbar-actions">
+    <button id="btn-export-all" class="btn btn-success" onclick="generateAll()">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+      <span>Generate Artifacts</span>
+    </button>
+    <button id="btn-verify" class="btn btn-primary" onclick="verifyIntegrity()">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+      <span>Verify SHA-256 Integrity</span>
+    </button>
+    <button id="btn-baseline" class="btn btn-secondary" onclick="saveBaseline()">
+      <span>Save Baseline Snapshot</span>
+    </button>
+  </div>
+</div>
+
+<!-- Integrity Verification Results Container -->
+<div id="verifyResultsContainer" style="display: none; margin-bottom: 1.75rem;">
+  <div class="card" id="verifyCard" style="border-left: 3px solid var(--status-pass); background: rgba(16, 185, 129, 0.04);">
+    <h4 id="verifyTitle" style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.65rem; color: var(--status-pass);">
+      Forensic Chain of Custody Verified
+    </h4>
+    <div id="verifyDetails" style="font-size: 0.825rem; display: flex; flex-direction: column; gap: 0.35rem;"></div>
+  </div>
+</div>
+
+<!-- Artifacts Table -->
+<div class="table-container">
+  <div style="padding: 1.25rem 1.4rem; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <h4 style="font-weight: 600; font-size: 0.95rem; color: var(--text-primary); letter-spacing: -0.01em;">
+        Recorded Forensic Artifacts ({{ artifacts|length }})
+      </h4>
+      <p style="font-size: 0.775rem; color: var(--text-muted); margin-top: 0.15rem;">
+        Click any SHA-256 digest to copy hash directly to clipboard
+      </p>
+    </div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th style="min-width: 200px;">Artifact Name &amp; Storage Path</th>
+        <th>SHA-256 Digest (Chain of Custody)</th>
+        <th style="width: 180px;">Recorded Timestamp (UTC)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in artifacts %}
+      <tr>
+        <td>
+          <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 0.15rem;">
+            {{ a.artifact.replace('\\', '/').split('/')[-1] }}
+          </div>
+          <div style="font-size: 0.725rem; color: var(--text-muted); font-family: var(--font-mono); word-break: break-all;">
+            {{ a.artifact }}
+          </div>
+        </td>
+        <td>
+          <button type="button" class="clickable-code" data-copy="{{ a.sha256 }}" onclick="copyToClipboard(this.dataset.copy, this)" title="Click to copy SHA-256 hash" aria-label="Copy SHA-256 digest for {{ a.artifact.replace('\\', '/').split('/')[-1] }}" style="color: var(--text-primary); font-weight: 600; word-break: break-all;">
+            {{ a.sha256 }}
+          </button>
+          <div style="font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono); margin-top: 0.25rem;">
+            Verify PowerShell: Get-FileHash "{{ a.artifact }}" -Algorithm SHA256
+          </div>
+        </td>
+        <td style="font-size: 0.8rem; color: var(--text-secondary); font-family: var(--font-mono);">
+          {{ a.recorded_at }}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 2.75rem;">
+          No artifacts generated yet. Click <strong>Generate Artifacts</strong> above to produce reports and forensic manifests.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function generateAll() {
+    const btn = document.getElementById('btn-export-all');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Generating...`;
+    try {
+      const res = await apiPost('/api/assessment/reports/generate');
+      showToast(res.message, 'success');
+      setTimeout(() => location.reload(), 900);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<span>Generate Artifacts</span>`;
+    }
+  }
+
+  async function saveBaseline() {
+    const btn = document.getElementById('btn-baseline');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Saving...`;
+    try {
+      const res = await apiPost('/api/assessment/baseline/save');
+      showToast(res.message, 'success');
+      setTimeout(() => location.reload(), 800);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<span>Save Baseline Snapshot</span>`;
+    }
+  }
+
+  async function verifyIntegrity() {
+    const btn = document.getElementById('btn-verify');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Verifying...`;
+    try {
+      const res = await fetch('/api/assessment/integrity/verify');
+      const data = await res.json();
+      const container = document.getElementById('verifyResultsContainer');
+      const card = document.getElementById('verifyCard');
+      const title = document.getElementById('verifyTitle');
+      const details = document.getElementById('verifyDetails');
+
+      container.style.display = 'block';
+      if (data.all_valid && data.verified_count > 0) {
+        card.style.borderLeftColor = 'var(--status-pass)';
+        title.innerHTML = `&check; All ${data.verified_count} Forensic Artifacts Verified (SHA-256 match)`;
+        title.style.color = 'var(--status-pass)';
+      } else if (data.verified_count === 0) {
+        card.style.borderLeftColor = 'var(--status-info)';
+        title.innerHTML = `No artifacts to verify yet.`;
+        title.style.color = 'var(--text-primary)';
+      } else {
+        card.style.borderLeftColor = 'var(--status-critical)';
+        title.innerHTML = `&cross; Integrity Verification Failed: Hash Mismatch Detected!`;
+        title.style.color = 'var(--status-critical)';
+      }
+
+      let rows = data.results.map(r => {
+        const status = r.ok ? '<span class="badge badge-pass"><span class="badge-dot"></span> VALID</span>' : '<span class="badge badge-fail"><span class="badge-dot"></span> TAMPERED</span>';
+        return `<div style="display:flex; align-items:center; gap:0.5rem; margin-top:0.25rem;">${status} <code>${r.artifact}</code></div>`;
+      }).join('');
+      details.innerHTML = rows;
+
+      showToast(`Verification complete: ${data.verified_count} artifacts checked.`, data.all_valid ? 'success' : 'error');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<span>Verify SHA-256 Integrity</span>`;
+    }
+  }
+</script>
+{% endblock %}

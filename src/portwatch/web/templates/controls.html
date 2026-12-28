@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="toolbar">
+  <div>
+    <div class="swiss-stamp" style="margin-bottom: 0.25rem;">[02 // SECURITY CONTROLS COMPLIANCE]</div>
+    <h3 style="font-size: 1.35rem; font-weight: 800; letter-spacing: -0.03em;">Windows Security Controls</h3>
+    <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.2rem; font-family: var(--font-mono);">
+      SYSTEM AUDIT: <code>{{ controls|length }} REGISTRY &amp; GPO RULES EVALUATED</code>
+    </p>
+  </div>
+  <div class="toolbar-actions">
+    <button id="btn-val" class="btn btn-primary" onclick="runValidation()" aria-label="Run Control Validation">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+      <span>Run Control Validation</span>
+    </button>
+  </div>
+</div>
+
+<div class="table-container">
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 22%;">Security Control &amp; Why It Matters</th>
+        <th style="width: 11%;">Compliance</th>
+        <th style="width: 23%;">Expected &amp; Observed State</th>
+        <th style="width: 22%;">Data Source &amp; Manual Proof Command</th>
+        <th style="width: 22%;">Actionable Mitigation</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in controls %}
+      <tr>
+        <td>
+          <strong style="color: var(--text-primary); font-weight: 600;">{{ c.control_name }}</strong>
+          {% if c.category %}
+            <div style="font-size: 0.725rem; color: var(--text-muted); margin-top: 0.15rem;">{{ c.category }}</div>
+          {% endif %}
+          {% if c.explanation %}
+            <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.35rem; line-height: 1.45;">
+              {{ c.explanation }}
+            </div>
+          {% endif %}
+        </td>
+        <td>
+          {% if c.compliant is true %}
+            <span class="badge badge-pass"><span class="badge-dot"></span> PASS</span>
+          {% elif c.compliant is false %}
+            <span class="badge badge-fail"><span class="badge-dot"></span> FAIL</span>
+          {% elif c.status and c.status.value == 'NOT_APPLICABLE' %}
+            <span class="badge badge-info"><span class="badge-dot"></span> N/A</span>
+          {% else %}
+            <span class="badge badge-unknown"><span class="badge-dot"></span> UNKNOWN</span>
+          {% endif %}
+        </td>
+        <td style="font-size: 0.8rem;">
+          <div style="margin-bottom: 0.25rem;"><span style="color: var(--text-muted);">Expected:</span> <code>{{ c.expected_state }}</code></div>
+          <div><span style="color: var(--text-muted);">Observed:</span> <code>{{ c.observed_state or 'None / Access Denied' }}</code></div>
+          {% if c.evidence %}
+            <div style="font-size: 0.74rem; color: var(--text-secondary); margin-top: 0.25rem;">Evidence: {{ c.evidence }}</div>
+          {% endif %}
+        </td>
+        <td style="font-size: 0.76rem;">
+          {% if c.data_source %}
+            <div style="color: var(--text-secondary); margin-bottom: 0.35rem; word-break: break-all;">{{ c.data_source }}</div>
+          {% endif %}
+          {% if c.verify_command %}
+            <button type="button" class="clickable-code" data-copy="{{ c.verify_command }}" onclick="copyToClipboard(this.dataset.copy, this)"
+                    title="Click to copy manual verification command" aria-label="Copy verification command"
+                    style="text-align: left; font-family: var(--font-mono); font-size: 0.71rem; display: block; width: 100%; word-break: break-all; cursor: pointer;">
+              $ {{ c.verify_command }}
+            </button>
+          {% elif not c.data_source %}
+            <span style="color: var(--text-muted);">&mdash;</span>
+          {% endif %}
+        </td>
+        <td style="font-size: 0.8rem; color: var(--text-secondary); max-width: 320px; line-height: 1.45;">
+          {% if c.recommendation %}
+            {{ c.recommendation }}
+          {% elif c.compliant is true %}
+            <span style="color: var(--text-muted);">Compliant &mdash; no action needed.</span>
+          {% else %}
+            <span style="color: var(--text-muted);">&mdash;</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2.75rem;">
+          No security controls checked yet. Click <strong>Run Control Validation</strong> above to perform audit.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function runValidation() {
+    const btn = document.getElementById('btn-val');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Validating controls...`;
+    try {
+      const res = await apiPost('/api/assessment/controls/validate');
+      showToast(`Finished validation: ${res.compliant} passed, ${res.non_compliant} non-compliant.`, 'success');
+      setTimeout(() => location.reload(), 800);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<span>Run Control Validation</span>`;
+    }
+  }
+</script>
+{% endblock %}

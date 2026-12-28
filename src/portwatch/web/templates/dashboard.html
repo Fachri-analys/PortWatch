@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Swiss Section Stamp & Quick Actions Toolbar -->
+<div class="toolbar">
+  <div>
+    <div class="swiss-stamp" style="margin-bottom: 0.25rem;">[00 // TELEMETRY &amp; HARDWARE CONSOLE]</div>
+    <h3 style="font-size: 1.35rem; font-weight: 800; letter-spacing: -0.03em; color: var(--text-primary);">
+      {{ summary.engagement_name }}
+    </h3>
+    <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.2rem; font-family: var(--font-mono);">
+      OPERATOR: <strong style="color: var(--text-primary);">{{ summary.operator }}</strong> &bull; PATH: <code>{{ summary.output_dir }}</code>
+    </p>
+  </div>
+  <div class="toolbar-actions">
+    <button id="btn-scan-usb" class="btn btn-primary" onclick="triggerScan()">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7v4h1v2h-3V5h2l-3-4-3 4h2v8H8v-2.07c.7-.37 1.2-1.08 1.2-1.93 0-1.21-.99-2.2-2.2-2.2-1.21 0-2.2.99-2.2 2.2 0 .85.5 1.56 1.2 1.93V13c0 1.11.89 2 2 2h3v3.05c-.71.37-1.2 1.1-1.2 1.95a2.2 2.2 0 104.4 0c0-.85-.49-1.58-1.2-1.95V15h3c1.11 0 2-.89 2-2v-2h1V7h-4z"/></svg>
+      <span>Scan Hardware</span>
+    </button>
+    <button id="btn-assess-hid" class="btn btn-secondary" onclick="triggerHIDAssess()">
+      <span>Assess HID Heuristics</span>
+    </button>
+    <button id="btn-validate-controls" class="btn btn-secondary" onclick="triggerControls()">
+      <span>Audit Security Controls</span>
+    </button>
+    <button id="btn-gen-report" class="btn btn-success" onclick="triggerReport()">
+      <span>Generate Reports</span>
+    </button>
+  </div>
+</div>
+
+<!-- Bento Grid Layout (Swiss Design + Retro Futurism) -->
+<div class="bento-grid">
+  <!-- Cell 1: Hardware Telemetry & Bus Radar (Span 7) -->
+  <div class="bento-card bento-col-7">
+    <span class="swiss-crosshair swiss-crosshair-tl">+</span>
+    <span class="swiss-crosshair swiss-crosshair-tr">+</span>
+    <div>
+      <div class="bento-header">
+        <span class="bento-title">
+          <span class="telemetry-dot" style="background:#059669;"></span> 01 // HARDWARE RECON &amp; BUS RADAR
+        </span>
+        <span class="bento-tag">REAL-TIME PNP</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 0.75rem;">
+        <div>
+          <div class="bento-value">{{ summary.device_count }}</div>
+          <div class="bento-subtext">Active USB &amp; HID physical hardware instances mapped</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.85rem;">
+          <div class="radar-circle" title="Hardware PnP Radar Active"></div>
+          <div style="font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-secondary); text-align: right;">
+            <div>STATUS: <strong style="color: #047857;">ARMED</strong></div>
+            <div style="color: var(--text-muted);">AUTO-RECON: ON</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bento-footer">
+      <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+        <span class="telemetry-chip">TOPOLOGY: MAPPED</span>
+        <span class="telemetry-chip">BUS: USB 2.0 / 3.x</span>
+      </div>
+      <span class="swiss-stamp" style="font-size: 0.65rem;">MOD // 0x48F2</span>
+    </div>
+  </div>
+
+  <!-- Cell 2: Security Controls Compliance Dial (Span 5) -->
+  <div class="bento-card bento-col-5">
+    <span class="swiss-crosshair swiss-crosshair-tl">+</span>
+    <span class="swiss-crosshair swiss-crosshair-tr">+</span>
+    <div>
+      <div class="bento-header">
+        <span class="bento-title">02 // DEFENSE COMPLIANCE</span>
+        <span class="bento-tag">ISO / CIS BENCHMARK</span>
+      </div>
+      <div class="bento-value" style="color: var(--status-pass);">
+        {{ summary.controls_summary.pass }} <span style="font-size: 1.45rem; font-weight: 500; color: var(--text-muted);">/ {{ summary.control_count }}</span>
+      </div>
+      <div class="bento-subtext">
+        {{ summary.controls_summary.pass }} compliant &bull; {{ summary.controls_summary.fail }} non-compliant &bull; {{ summary.controls_summary.unknown }} unverified
+      </div>
+
+      <!-- Retro Futuristic Segmented VU Bar -->
+      <div class="retro-meter" title="Control Checks Ratio">
+        {% for _ in range(summary.controls_summary.pass) %}
+          <div class="retro-meter-segment active-pass"></div>
+        {% endfor %}
+        {% for _ in range(summary.controls_summary.fail) %}
+          <div class="retro-meter-segment active-crit"></div>
+        {% endfor %}
+        {% for _ in range(summary.controls_summary.unknown) %}
+          <div class="retro-meter-segment active-warn"></div>
+        {% endfor %}
+        {% if summary.control_count == 0 %}
+          <div class="retro-meter-segment"></div>
+          <div class="retro-meter-segment"></div>
+          <div class="retro-meter-segment"></div>
+          <div class="retro-meter-segment"></div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="bento-footer">
+      <span class="telemetry-chip">POLICY STATUS: AUDITED</span>
+      <span class="swiss-stamp" style="font-size: 0.65rem;">SEC-POL // 2026</span>
+    </div>
+  </div>
+
+  <!-- Cell 3: Threat Engine & Anomalies (Span 4) -->
+  <div class="bento-card bento-col-4">
+    <div>
+      <div class="bento-header">
+        <span class="bento-title">03 // THREAT ENGINE</span>
+        <span class="bento-tag">SIGMA + YARA</span>
+      </div>
+      <div class="bento-value" style="color: {% if summary.findings_by_risk.High > 0 or summary.findings_by_risk.Critical > 0 %}var(--status-critical){% else %}var(--text-primary){% endif %};">
+        {{ summary.finding_count }}
+      </div>
+      <div class="bento-subtext">Security findings &amp; heuristic anomaly signatures</div>
+      <div style="display: flex; gap: 0.35rem; margin-top: 0.85rem; flex-wrap: wrap;">
+        <span class="telemetry-chip" style="color: #be123c;">CRIT: {{ summary.findings_by_risk.Critical }}</span>
+        <span class="telemetry-chip" style="color: #c2410c;">HIGH: {{ summary.findings_by_risk.High }}</span>
+        <span class="telemetry-chip" style="color: #b45309;">MED: {{ summary.findings_by_risk.Medium }}</span>
+      </div>
+    </div>
+    <div class="bento-footer">
+      <span class="swiss-stamp" style="font-size: 0.65rem;">HEURISTICS: LOADED</span>
+    </div>
+  </div>
+
+  <!-- Cell 4: Host Telemetry & Kernel Watcher (Span 4) -->
+  <div class="bento-card bento-col-4">
+    <div>
+      <div class="bento-header">
+        <span class="bento-title">04 // HOST TELEMETRY</span>
+        <span class="bento-tag">{{ readiness.architecture }}</span>
+      </div>
+      <div style="font-family: var(--font-mono); font-size: 0.825rem; display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.4rem;">
+        <div>HOST: <strong style="color: var(--text-primary);">{{ readiness.hostname }}</strong></div>
+        <div>OS: <span style="color: var(--text-secondary);">{{ readiness.os_release }}</span></div>
+        <div>PY: <span style="color: var(--text-secondary);">{{ readiness.python_version.split(' ')[0] }}</span></div>
+      </div>
+      <div style="margin-top: 0.85rem;">
+        {% if readiness.is_admin %}
+          <span class="badge badge-pass" style="font-size: 0.68rem;">[ ELEVATED ADMIN ]</span>
+        {% else %}
+          <span class="badge badge-info" style="font-size: 0.68rem;">[ STANDARD USER ]</span>
+        {% endif %}
+        {% if readiness.is_windows %}
+          <span class="badge badge-pass" style="font-size: 0.68rem;">[ WIN32 PNP ]</span>
+        {% else %}
+          <span class="badge badge-unknown" style="font-size: 0.68rem;">[ EMULATION ]</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="bento-footer">
+      <span class="swiss-stamp" style="font-size: 0.65rem;">HOST-ID // {{ readiness.hostname }}</span>
+    </div>
+  </div>
+
+  <!-- Cell 5: Attack Simulation Lab (Span 4) -->
+  <div class="bento-card bento-col-4">
+    <div>
+      <div class="bento-header">
+        <span class="bento-title">05 // ATTACK LAB</span>
+        <span class="bento-tag">MITRE T1091</span>
+      </div>
+      <div class="bento-value">{{ summary.scenario_count }}</div>
+      <div class="bento-subtext">Benign injection tests &amp; detection validation benchmarks</div>
+      <div style="margin-top: 0.85rem;">
+        <span class="telemetry-chip">VALIDATION: READY</span>
+      </div>
+    </div>
+    <div class="bento-footer">
+      <span class="swiss-stamp" style="font-size: 0.65rem;">SIMULATION // MATRIX</span>
+    </div>
+  </div>
+
+  <!-- Cell 6: Anomaly Matrix & Evidence Table (Span 12) -->
+  <div class="bento-card bento-col-12" style="padding: 0;">
+    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; background: #ffffff;">
+      <div>
+        <div class="swiss-stamp" style="margin-bottom: 0.15rem;">[06 // EVIDENCE RECORD &amp; ANOMALY MATRIX]</div>
+        <h4 style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary); letter-spacing: -0.01em;">
+          Active Findings Preview
+        </h4>
+      </div>
+      <a href="/findings" class="btn btn-secondary" style="font-size: 0.775rem; padding: 0.35rem 0.85rem;">
+        View Full Matrix &rarr;
+      </a>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 120px;">Finding ID</th>
+          <th style="width: 110px;">Severity</th>
+          <th>Finding Title</th>
+          <th style="width: 140px;">Type</th>
+          <th style="width: 110px;">Confidence</th>
+          <th style="width: 160px;">MITRE ATT&amp;CK</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in session.findings[:5] %}
+        <tr>
+          <td><button type="button" class="clickable-code" data-copy="{{ f.finding_id }}" onclick="copyToClipboard(this.dataset.copy, this)" aria-label="Copy finding ID {{ f.finding_id }}">{{ f.finding_id }}</button></td>
+          <td>
+            <span class="badge badge-{{ f.risk_level.value.lower() }}">{{ f.risk_level.value }}</span>
+          </td>
+          <td><strong style="color: var(--text-primary); font-weight: 600;">{{ f.title }}</strong></td>
+          <td>{{ f.finding_type.value }}</td>
+          <td>{{ f.confidence.value }}</td>
+          <td><code>{{ f.mitre_techniques|join(', ') or '—' }}</code></td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 2.75rem;">
+            No findings recorded yet. Click <strong>Scan Hardware</strong> above to initiate assessment.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if summary.finding_count > 0 or summary.controls_summary.fail > 0 or summary.controls_summary.unknown > 0 %}
+  <!-- Cell 7: Panduan Triase Operator SOC (Human Workflow) -->
+  <div class="bento-card bento-col-12" style="border-left: 3px solid var(--brand-primary);">
+    <div class="bento-header" style="margin-bottom: 0.5rem;">
+      <span class="bento-title">07 // PANDUAN TRIASE OPERATOR (HUMAN WORKFLOW)</span>
+      <span class="bento-tag">SOP PUSAT SIBER</span>
+    </div>
+    <ol style="font-size: 0.85rem; color: var(--text-secondary); padding-left: 1.25rem; line-height: 1.65;">
+      {% if summary.finding_count > 0 %}
+      <li>
+        <strong>Verifikasi Fisik &amp; Manual ({{ summary.finding_count }} temuan):</strong> Buka <a href="/findings" style="color: var(--text-primary); font-weight: 600;">Findings &amp; Risks</a>, jalankan perintah <code>Verify</code> di terminal lokal, dan konfirmasikan kepemilikan fisik perangkat kepada pengguna sebelum mencabut atau menonaktifkan port.
+      </li>
+      {% endif %}
+      {% if summary.controls_summary.fail > 0 %}
+      <li>
+        <strong>Tutup Celah Kontrol ({{ summary.controls_summary.fail }} FAIL):</strong> Buka <a href="/controls" style="color: var(--text-primary); font-weight: 600;">Security Controls</a> dan terapkan perintah mitigasi PowerShell/Registry atau GPO yang tertera pada baris non-compliant.
+      </li>
+      {% endif %}
+      {% if summary.controls_summary.unknown > 0 %}
+      <li>
+        <strong>Cek Hak Akses ({{ summary.controls_summary.unknown }} UNKNOWN):</strong> {% if not readiness.is_admin %}Sesi berjalan sebagai <em>Standard User</em>; jalankan ulang sebagai <strong>Administrator</strong> untuk membaca BitLocker, status proteksi penuh, dan log Security.{% else %}Periksa kembali <em>Data Source</em> kontrol berstatus <code>UNKNOWN</code> secara manual di halaman <a href="/controls" style="color: var(--text-primary); font-weight: 600;">Security Controls</a>.{% endif %}
+      </li>
+      {% endif %}
+      <li>
+        <strong>Amankan Rantai Bukti:</strong> Buka <a href="/reports" style="color: var(--text-primary); font-weight: 600;">Reports &amp; Custody</a> untuk membuat artefak HTML/PDF/CSV beserta digest <code>SHA-256</code> sebelum eskalasi.
+      </li>
+    </ol>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function triggerScan() {
+    const btn = document.getElementById('btn-scan-usb');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Scanning...`;
+    try {
+      const res = await apiPost('/api/recon/usb/scan');
+      showToast(res.message, 'success');
+      setTimeout(() => location.reload(), 800);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<span>Scan Hardware</span>`;
+    }
+  }
+
+  async function triggerHIDAssess() {
+    const btn = document.getElementById('btn-assess-hid');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Assessing...`;
+    try {
+      const res = await apiPost('/api/recon/hid/assess');
+      showToast(res.message, 'success');
+      setTimeout(() => location.reload(), 800);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<span>Assess HID Heuristics</span>`;
+    }
+  }
+
+  async function triggerControls() {
+    const btn = document.getElementById('btn-validate-controls');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Auditing...`;
+    try {
+      const res = await apiPost('/api/assessment/controls/validate');
+      showToast(`Audited ${res.total_checks} controls: ${res.compliant} compliant.`, 'success');
+      setTimeout(() => location.reload(), 800);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<span>Audit Security Controls</span>`;
+    }
+  }
+
+  async function triggerReport() {
+    const btn = document.getElementById('btn-gen-report');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Generating...`;
+    try {
+      const res = await apiPost('/api/assessment/reports/generate');
+      showToast(res.message, 'success');
+      setTimeout(() => window.location.href = '/reports', 800);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<span>Generate Reports</span>`;
+    }
+  }
+</script>
+{% endblock %}

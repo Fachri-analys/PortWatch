@@ -1,0 +1,15 @@
+{
+  "_comment": "PortWatch external rules file. Any key may be omitted.",
+  "security_baseline": {
+    "autorun_nodrivetype": 255,
+    "require_removable_storage_write_block": false,
+    "windows_update_max_days_stale": 35
+  },
+  "hid_known_programmable_hardware": {
+    "DEAD:BEEF": "Example Internal Red Team Board"
+  },
+  "usb_allowlist": [
+    "046D:C52B",
+    "USB\\VID_046D&PID_C52B\\5&326c0ca&0&1"
+  ]
+}

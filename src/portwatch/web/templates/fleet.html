@@ -1,0 +1,468 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="bento-grid" style="margin-bottom: 1.5rem;">
+  <div class="card bento-col-3">
+    <div class="stat-label">Total Target Terdaftar</div>
+    <div class="stat-value" id="fleet-total-count">{{ summary.total_endpoints }}</div>
+  </div>
+  <div class="card bento-col-3">
+    <div class="stat-label">Online (Siap Terima Scan)</div>
+    <div class="stat-value" style="color: #047857;" id="fleet-online-count">{{ summary.online_endpoints }}</div>
+  </div>
+  <div class="card bento-col-3">
+    <div class="stat-label">Total Job Scan</div>
+    <div class="stat-value" id="fleet-jobs-count">{{ jobs | length }}</div>
+  </div>
+  <div class="card bento-col-3">
+    <div class="stat-label">Log Aktivitas Fleet</div>
+    <div class="stat-value" id="fleet-logs-count">{{ fleet_logs | length }}</div>
+  </div>
+</div>
+
+<!-- Agent Enrollment Command Helper -->
+<div class="card" style="margin-bottom: 1.5rem;">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">01 // Koneksi Komputer/Laptop di Jaringan yang Sama (LAN)</h3>
+      <p class="card-subtitle">Jalankan perintah berikut di setiap komputer/laptop target pada jaringan yang sama. Hasil scan &amp; laporan akan otomatis tersimpan di masing-masing komputer target.</p>
+    </div>
+  </div>
+  <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+    <button type="button" class="clickable-code" onclick="copyToClipboard('python main.py --agent --server-url http://{{ controller_host }}:{{ controller_port }}', this)" aria-label="Salin perintah agent LAN">
+      python main.py --agent --server-url http://{{ controller_host }}:{{ controller_port }}
+    </button>
+    <span style="font-size: 0.8rem; color: var(--text-secondary);">Pastikan controller dijalankan dengan <code>python main.py --web --host 0.0.0.0 --port {{ controller_port }}</code> agar dapat diakses dari LAN.</span>
+  </div>
+</div>
+
+<!-- Target Selection by IP & Dispatch Controls -->
+<div class="card" style="margin-bottom: 1.5rem;">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">02 // Pilih Target Berdasarkan IP &amp; Jalankan Assessment</h3>
+      <p class="card-subtitle">Centang IP target di tabel atau ketik IP tujuan (pisahkan dengan koma) untuk menjalankan scan langsung ke komputer tersebut.</p>
+    </div>
+    <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+      <button type="button" class="btn btn-primary" id="btn-scan-selected" onclick="dispatchSelectedIps()">
+        Scan IP Terpilih
+      </button>
+      <button type="button" class="btn btn-secondary" id="btn-scan-all" onclick="dispatchAllOnline()">
+        Scan Semua Target Online
+      </button>
+      <button type="button" class="btn btn-secondary" id="btn-auto-refresh" onclick="toggleAutoRefresh()">
+        Auto-Refresh: OFF
+      </button>
+      <button type="button" class="btn btn-secondary" onclick="window.location.reload()">
+        Refresh Status
+      </button>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1.25rem;">
+    <div style="flex: 1; min-width: 240px;">
+      <label for="manualTargetIps" class="form-label" style="display: block; font-size: 0.78rem; font-weight: 600; margin-bottom: 0.35rem;">Target IP Manual (opsional, pisahkan koma)</label>
+      <input type="text" id="manualTargetIps" class="form-control" placeholder="Contoh: 192.168.1.25, 192.168.1.30" style="width: 100%; padding: 0.55rem 0.75rem; border: 1px solid var(--border-card); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 0.85rem;">
+    </div>
+    <div style="display: flex; align-items: center; gap: 0.5rem; padding-bottom: 0.45rem;">
+      <input type="checkbox" id="exportReportsChk" checked>
+      <label for="exportReportsChk" style="font-size: 0.85rem; font-weight: 500;">Simpan laporan HTML/PDF/CSV/JSON di komputer target</label>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 48px;"><input type="checkbox" id="selectAllIps" aria-label="Pilih semua IP" onclick="toggleAllIps(this)"></th>
+          <th>IP Address</th>
+          <th>Hostname</th>
+          <th>Sistem Operasi</th>
+          <th>Status</th>
+          <th>Last Seen</th>
+          <th>Hasil Terakhir di Target</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if endpoints %}
+          {% for ep in endpoints %}
+          <tr>
+            <td><input type="checkbox" class="ip-checkbox" value="{{ ep.ip_address }}" aria-label="Pilih target {{ ep.ip_address }}"></td>
+            <td>
+              <button type="button" class="clickable-code" onclick="copyToClipboard('{{ ep.ip_address }}', this)" aria-label="Salin IP {{ ep.ip_address }}">{{ ep.ip_address }}</button>
+            </td>
+            <td style="font-weight: 600;">{{ ep.hostname }}</td>
+            <td>{{ ep.os_info }}</td>
+            <td>
+              {% if ep.status == 'online' %}
+                <span class="badge" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">ONLINE</span>
+              {% else %}
+                <span class="badge" style="background: #fef2f2; color: #be123c; border: 1px solid #fecdd3;">{{ ep.status | upper }}</span>
+              {% endif %}
+            </td>
+            <td><code>{{ ep.last_seen[:19] | replace('T', ' ') }}</code></td>
+            <td>
+              {% if ep.metadata and ep.metadata.get('last_summary') %}
+                {% set s = ep.metadata.get('last_summary') %}
+                <div style="font-size: 0.8rem;">
+                  Devices: <strong>{{ s.get('devices', 0) }}</strong> |
+                  Findings: <strong>{{ s.get('findings', 0) }}</strong>
+                  {% if s.get('output_dir') %}
+                    <div style="margin-top: 0.2rem; color: var(--text-secondary);">Folder target: <code>{{ s.get('output_dir') }}</code></div>
+                  {% endif %}
+                </div>
+              {% else %}
+                <span style="color: var(--text-muted); font-size: 0.8rem;">Belum ada scan</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+              Belum ada komputer/laptop target yang terhubung. Jalankan perintah agent di atas pada komputer target di jaringan yang sama.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Dispatched Jobs & Local Target Output -->
+<div class="card" style="margin-bottom: 1.5rem;">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">03 // Riwayat Job Scan &amp; Lokasi Hasil per Komputer Target</h3>
+      <p class="card-subtitle">Menampilkan status eksekusi dan lokasi folder/file hasil yang tersimpan di masing-masing komputer target.</p>
+    </div>
+  </div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Job ID</th>
+          <th>Target IP</th>
+          <th>Hostname</th>
+          <th>Status</th>
+          <th>Ringkasan</th>
+          <th>File Tersimpan di Komputer Target</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if jobs %}
+          {% for job in jobs %}
+          <tr>
+            <td><code>{{ job.job_id }}</code></td>
+            <td><code>{{ job.ip_address }}</code></td>
+            <td style="font-weight: 600;">{{ job.hostname }}</td>
+            <td>
+              {% if job.status == 'completed' %}
+                <span class="badge" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">COMPLETED</span>
+              {% elif job.status == 'failed' %}
+                <span class="badge" style="background: #fef2f2; color: #be123c; border: 1px solid #fecdd3;">FAILED</span>
+              {% else %}
+                <span class="badge" style="background: #fffbeb; color: #b45309; border: 1px solid #fde68a;">{{ job.status | upper }}</span>
+              {% endif %}
+            </td>
+            <td style="font-size: 0.82rem;">
+              {% if job.error %}
+                <span style="color: #be123c;">{{ job.error }}</span>
+              {% elif job.result_summary %}
+                Devices: {{ job.result_summary.get('devices', 0) }},
+                Findings: {{ job.result_summary.get('findings', 0) }},
+                Controls: {{ job.result_summary.get('controls', 0) }}
+              {% else %}
+                Menunggu agent...
+              {% endif %}
+            </td>
+            <td style="font-size: 0.78rem;">
+              {% if job.saved_artifacts %}
+                {% for art in job.saved_artifacts %}
+                  <div><code>{{ art }}</code></div>
+                {% endfor %}
+              {% else %}
+                <span style="color: var(--text-muted);">-</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--text-secondary);">Belum ada job scan yang dikirim.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Clear Fleet Execution & Audit Logs -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">04 // Log Eksekusi &amp; Audit Fleet (Per IP)</h3>
+      <p class="card-subtitle">Catatan kronologis enrollment, dispatch target IP, progres scan lokal, hingga penyimpanan laporan.</p>
+    </div>
+    <div>
+      <label for="logIpFilter" class="form-label" style="font-size: 0.75rem; font-weight: 600; margin-right: 0.4rem;">Filter IP:</label>
+      <input type="text" id="logIpFilter" onkeyup="filterFleetLogs()" placeholder="Filter IP..." style="padding: 0.35rem 0.6rem; border: 1px solid var(--border-card); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 0.8rem;">
+    </div>
+  </div>
+  <div class="table-wrapper">
+    <table id="fleetLogsTable">
+      <thead>
+        <tr>
+          <th style="width: 170px;">Waktu (UTC)</th>
+          <th style="width: 85px;">Level</th>
+          <th style="width: 140px;">Target IP</th>
+          <th style="width: 150px;">Hostname</th>
+          <th>Pesan Log</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if fleet_logs %}
+          {% for entry in fleet_logs %}
+          <tr data-ip="{{ entry.ip_address }}">
+            <td><code>{{ entry.timestamp[:19] | replace('T', ' ') }}</code></td>
+            <td>
+              {% if entry.level == 'ERROR' %}
+                <span style="color: #be123c; font-weight: 700;">ERROR</span>
+              {% else %}
+                <span style="color: #047857; font-weight: 700;">{{ entry.level }}</span>
+              {% endif %}
+            </td>
+            <td><code>{{ entry.ip_address }}</code></td>
+            <td>{{ entry.hostname }}</td>
+            <td>{{ entry.message }}</td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="5" style="text-align: center; padding: 1.5rem; color: var(--text-secondary);">Belum ada log aktivitas fleet.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 05 // Just-in-Time (JIT) USB Access Approvals -->
+<div class="card" style="margin-top: 1.5rem; margin-bottom: 1.5rem;">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">05 // Persetujuan Akses USB Sementara (Just-in-Time)</h3>
+      <p class="card-subtitle">Ajukan atau tinjau permintaan akses USB sementara dari komputer target dengan masa berlaku otomatis.</p>
+    </div>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.65rem; margin-bottom: 1rem; align-items: end;">
+    <div>
+      <label for="jitAgentId" class="form-label">Agent ID</label>
+      <input type="text" id="jitAgentId" placeholder="PW-AGENT-..." style="width: 100%; padding: 0.45rem 0.65rem; border: 1px solid var(--border-card); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 0.8rem;">
+    </div>
+    <div>
+      <label for="jitVidPid" class="form-label">VID:PID</label>
+      <input type="text" id="jitVidPid" placeholder="0951:1666" style="width: 100%; padding: 0.45rem 0.65rem; border: 1px solid var(--border-card); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 0.8rem;">
+    </div>
+    <div>
+      <label for="jitDeviceName" class="form-label">Nama Perangkat</label>
+      <input type="text" id="jitDeviceName" placeholder="Flashdisk Audit" style="width: 100%; padding: 0.45rem 0.65rem; border: 1px solid var(--border-card); border-radius: var(--radius-sm); font-size: 0.8rem;">
+    </div>
+    <div>
+      <label for="jitReason" class="form-label">Alasan &amp; Tiket</label>
+      <input type="text" id="jitReason" placeholder="Salin laporan (CHG-101)" style="width: 100%; padding: 0.45rem 0.65rem; border: 1px solid var(--border-card); border-radius: var(--radius-sm); font-size: 0.8rem;">
+    </div>
+    <div>
+      <button type="button" class="btn btn-primary" onclick="submitJitRequest()">Ajukan Izin JIT (30m)</button>
+    </div>
+  </div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Request ID</th>
+          <th>Target (IP)</th>
+          <th>VID:PID / Perangkat</th>
+          <th>Alasan &amp; Durasi</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if jit_requests %}
+          {% for req in jit_requests %}
+          <tr>
+            <td><code>{{ req.request_id }}</code></td>
+            <td>{{ req.hostname }} (<code>{{ req.ip_address }}</code>)</td>
+            <td><code>{{ req.vid_pid }}</code> &mdash; {{ req.device_name }}</td>
+            <td>{{ req.reason }} ({{ req.duration_minutes }}m)</td>
+            <td><span class="swiss-tag">{{ req.status | upper }}</span></td>
+            <td>
+              {% if req.status == 'pending' %}
+                <button type="button" class="btn btn-primary" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;" onclick="reviewJit('{{ req.request_id }}', 'approve')">Approve</button>
+                <button type="button" class="btn btn-secondary" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;" onclick="reviewJit('{{ req.request_id }}', 'deny')">Deny</button>
+              {% else %}
+                <span style="color: var(--text-muted); font-size: 0.78rem;">{{ req.reviewed_by or '-' }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="6" style="text-align: center; padding: 1.25rem; color: var(--text-secondary);">Belum ada permintaan akses JIT.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 06 // Peer-Group Fleet Anomalies -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">06 // Anomali Perangkat Lintas Armada (Peer-Group Baseline)</h3>
+      <p class="card-subtitle">Mendeteksi perangkat VID:PID langka/outlier yang hanya muncul di sebagian kecil komputer (&ge; 3 peer).</p>
+    </div>
+  </div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>VID:PID</th>
+          <th>Host / IP</th>
+          <th>Prevalensi Peer</th>
+          <th>Keterangan</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if peer_anomalies %}
+          {% for an in peer_anomalies %}
+          <tr>
+            <td><code>{{ an.vid_pid }}</code></td>
+            <td>{{ an.hostname }} (<code>{{ an.ip_address }}</code>)</td>
+            <td><strong>{{ an.peer_prevalence }}</strong></td>
+            <td>{{ an.reason }}</td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="4" style="text-align: center; padding: 1.25rem; color: var(--text-secondary);">Tidak ada outlier lintas armada (butuh minimal 3 endpoint aktif).</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  let autoRefreshTimer = null;
+  function toggleAutoRefresh() {
+    const btn = document.getElementById('btn-auto-refresh');
+    if (autoRefreshTimer) {
+      clearInterval(autoRefreshTimer);
+      autoRefreshTimer = null;
+      btn.textContent = 'Auto-Refresh: OFF';
+    } else {
+      autoRefreshTimer = setInterval(() => window.location.reload(), 8000);
+      btn.textContent = 'Auto-Refresh: ON (8s)';
+    }
+  }
+
+  async function submitJitRequest() {
+    const agent_id = (document.getElementById('jitAgentId').value || '').trim();
+    const vid_pid = (document.getElementById('jitVidPid').value || '').trim();
+    const device_name = (document.getElementById('jitDeviceName').value || '').trim();
+    const reason = (document.getElementById('jitReason').value || '').trim();
+    if (!agent_id || !vid_pid || !device_name || !reason) {
+      if (typeof showPersistentError === 'function') showPersistentError('Lengkapi Agent ID, VID:PID, Nama Perangkat, dan Alasan.');
+      return;
+    }
+    const resp = await fetch('/api/fleet/jit/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agent_id, vid_pid, device_name, reason, duration_minutes: 30 })
+    });
+    if (resp.ok) {
+      showToast('Permintaan izin JIT dikirim.', 'success');
+      setTimeout(() => window.location.reload(), 500);
+    }
+  }
+
+  async function reviewJit(requestId, action) {
+    const resp = await fetch(`/api/fleet/jit/${requestId}/${action}`, { method: 'POST' });
+    if (resp.ok) {
+      showToast(`Permintaan JIT ${requestId} di-${action}.`, 'success');
+      setTimeout(() => window.location.reload(), 500);
+    } else if (typeof showPersistentError === 'function') {
+      const err = await resp.json().catch(() => ({}));
+      showPersistentError(err.detail || 'Gagal memproses JIT request.');
+    }
+  }
+  function toggleAllIps(master) {
+    document.querySelectorAll('.ip-checkbox').forEach(cb => {
+      cb.checked = master.checked;
+    });
+  }
+
+  function getSelectedIps() {
+    const ips = [];
+    document.querySelectorAll('.ip-checkbox:checked').forEach(cb => {
+      ips.push(cb.value);
+    });
+    const manual = (document.getElementById('manualTargetIps').value || '')
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
+    return Array.from(new Set([...ips, ...manual]));
+  }
+
+  async function sendDispatch(payload) {
+    if (typeof hidePersistentError === 'function') hidePersistentError();
+    try {
+      const resp = await fetch('/api/fleet/dispatch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        const msg = data.detail || 'Gagal mengirim job ke target IP.';
+        if (typeof showPersistentError === 'function') showPersistentError(msg);
+        return;
+      }
+      showToast(`Job scan dikirim ke ${data.dispatched_count} target.`, 'success');
+      setTimeout(() => window.location.reload(), 700);
+    } catch (err) {
+      if (typeof showPersistentError === 'function') {
+        showPersistentError('Koneksi ke server fleet gagal: ' + err.message);
+      }
+    }
+  }
+
+  function dispatchSelectedIps() {
+    const ips = getSelectedIps();
+    if (ips.length === 0) {
+      if (typeof showPersistentError === 'function') {
+        showPersistentError('Pilih minimal satu IP target dari daftar atau ketik IP tujuan.');
+      }
+      return;
+    }
+    const exportReports = document.getElementById('exportReportsChk').checked;
+    sendDispatch({ target_ips: ips, all_online: false, export_reports: exportReports });
+  }
+
+  function dispatchAllOnline() {
+    const exportReports = document.getElementById('exportReportsChk').checked;
+    sendDispatch({ target_ips: [], all_online: true, export_reports: exportReports });
+  }
+
+  function filterFleetLogs() {
+    const q = (document.getElementById('logIpFilter').value || '').trim().toLowerCase();
+    document.querySelectorAll('#fleetLogsTable tbody tr[data-ip]').forEach(row => {
+      const ip = (row.getAttribute('data-ip') || '').toLowerCase();
+      row.style.display = (!q || ip.includes(q)) ? '' : 'none';
+    });
+  }
+</script>
+{% endblock %}

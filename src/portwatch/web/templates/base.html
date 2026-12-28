@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page_title }} — PortWatch Security</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="alternate icon" href="/static/favicon.ico">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    .icon { width: 18px; height: 18px; fill: currentColor; }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.25); border-radius: 50%; border-top-color: #fff; animation: spin 0.75s var(--ease-smooth) infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <!-- Accessible Skip to Content Link -->
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Mobile Sidebar Backdrop Overlay -->
+  <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleMobileSidebar(false)"></div>
+
+  <!-- Sidebar Navigation -->
+  <aside id="app-sidebar" class="sidebar" role="navigation" aria-label="Main Navigation">
+    <div class="sidebar-header">
+      <a href="/" class="sidebar-logo" aria-label="PortWatch Dashboard Home">
+        <span class="logo-text">PortWatch</span>
+        <span class="swiss-tag" style="margin-left: 0.5rem; font-size: 0.6rem;">SYS.01</span>
+      </a>
+    </div>
+
+    <ul class="nav-menu">
+      <li class="nav-item">
+        <a href="/" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}" {% if active_page == 'dashboard' %}aria-current="page"{% endif %}>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          Dashboard
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/devices" class="nav-link {% if active_page == 'devices' %}active{% endif %}" {% if active_page == 'devices' %}aria-current="page"{% endif %}>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7v4h1v2h-3V5h2l-3-4-3 4h2v8H8v-2.07c.7-.37 1.2-1.08 1.2-1.93 0-1.21-.99-2.2-2.2-2.2-1.21 0-2.2.99-2.2 2.2 0 .85.5 1.56 1.2 1.93V13c0 1.11.89 2 2 2h3v3.05c-.71.37-1.2 1.1-1.2 1.95a2.2 2.2 0 104.4 0c0-.85-.49-1.58-1.2-1.95V15h3c1.11 0 2-.89 2-2v-2h1V7h-4z"/></svg>
+          USB &amp; HID Devices
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/controls" class="nav-link {% if active_page == 'controls' %}active{% endif %}" {% if active_page == 'controls' %}aria-current="page"{% endif %}>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+          Security Controls
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/findings" class="nav-link {% if active_page == 'findings' %}active{% endif %}" {% if active_page == 'findings' %}aria-current="page"{% endif %}>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+          Findings &amp; Risks
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/events" class="nav-link {% if active_page == 'events' %}active{% endif %}" {% if active_page == 'events' %}aria-current="page"{% endif %}>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+          Event Timeline
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/scenarios" class="nav-link {% if active_page == 'scenarios' %}active{% endif %}" {% if active_page == 'scenarios' %}aria-current="page"{% endif %}>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+          Simulations &amp; Matrix
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/reports" class="nav-link {% if active_page == 'reports' %}active{% endif %}" {% if active_page == 'reports' %}aria-current="page"{% endif %}>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+          Reports &amp; Custody
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/fleet" class="nav-link {% if active_page == 'fleet' %}active{% endif %}" {% if active_page == 'fleet' %}aria-current="page"{% endif %}>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H4V6zm-2 12h20v2H2v-2z"/></svg>
+          Fleet &amp; LAN Targets
+        </a>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem;">
+        <span class="swiss-stamp" style="font-size: 0.7rem;" id="sidebar-core-stamp">[ <strong>PW-CORE</strong> // READY ]</span>
+        <span class="live-indicator" id="sidebar-mode-badge" style="color: var(--text-secondary);"><span class="pulse-dot" style="background: #64748b;"></span> STANDBY</span>
+      </div>
+      <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
+        <span id="badge-watcher-state" class="swiss-tag" style="font-size: 0.62rem;">PNP: ON-DEMAND</span>
+        <span id="badge-shield-state" class="swiss-tag" style="font-size: 0.62rem; color: #b45309; border-color: #fde68a; background: #fffbeb;">SHIELD: DRY-RUN</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main View Area -->
+  <div class="main-wrapper">
+    <header class="top-navbar">
+      <div class="navbar-brand-section">
+        <!-- Mobile Drawer Hamburger Toggle Button -->
+        <button id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Toggle Navigation Menu" aria-expanded="false" onclick="toggleMobileSidebar()">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+          </svg>
+        </button>
+        <h2 style="font-weight: 800; font-size: 1.1rem; letter-spacing: -0.02em;">{{ page_title }}</h2>
+        <span class="swiss-tag" style="font-size: 0.65rem;">REV 2.1.0-ENT</span>
+      </div>
+      <div style="display: flex; gap: 0.85rem; align-items: center;">
+        <div id="ws-status-badge" class="telemetry-chip" style="font-size: 0.725rem; padding: 0.32rem 0.75rem;">
+          <span id="ws-status-dot" style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #b45309;"></span>
+          <span id="ws-status-text" style="font-weight: 600;">SOCKET: CONNECTING</span>
+        </div>
+        <button id="btn-auth-modal" type="button" class="btn btn-secondary" style="display: none; font-size: 0.75rem; padding: 0.38rem 0.85rem;" onclick="openAuthModal()">
+          Sign In (API Key)
+        </button>
+        <a href="/docs" target="_blank" class="btn btn-secondary" style="font-size: 0.75rem; padding: 0.38rem 0.85rem;" aria-label="Swagger REST API Reference Documentation">
+          API DOCS &rarr;
+        </a>
+      </div>
+    </header>
+
+    <main id="main-content" class="content-area" role="main">
+      <div id="persistent-alert" role="alert" aria-live="assertive" style="display: none; margin-bottom: 1.25rem; padding: 0.85rem 1.15rem; border-radius: var(--radius-md); background: var(--status-critical-bg); border: 1px solid var(--status-critical-border); color: #be123c; font-size: 0.85rem; justify-content: space-between; align-items: center; gap: 1rem;">
+        <div>
+          <strong style="font-weight: 700;">Operasi Gagal:</strong>
+          <span id="persistent-alert-msg"></span>
+        </div>
+        <button type="button" onclick="hidePersistentError()" aria-label="Tutup pesan error" style="background: transparent; border: 1px solid var(--status-critical-border); color: #be123c; padding: 0.2rem 0.55rem; border-radius: var(--radius-xs); font-size: 0.75rem; font-weight: 600; cursor: pointer;">
+          Tutup
+        </button>
+      </div>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" role="status" aria-live="polite"></div>
+
+  <!-- Browser RBAC Login Modal -->
+  <div id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 10000; align-items: center; justify-content: center; padding: 1rem;">
+    <div class="card" style="max-width: 420px; width: 100%; background: #ffffff;">
+      <div class="card-header">
+        <div>
+          <h3 id="auth-modal-title" class="card-title">Autentikasi Operator SOC</h3>
+          <p class="card-subtitle">Masukkan API Key admin/operator untuk mengaktifkan aksi tulis di jaringan LAN.</p>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+        <label for="authApiKeyInput" class="form-label">API Key</label>
+        <input type="password" id="authApiKeyInput" placeholder="pw_admin_..." style="padding: 0.55rem 0.75rem; border: 1px solid var(--border-card); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 0.85rem;">
+        <div style="display: flex; gap: 0.6rem; justify-content: flex-end;">
+          <button type="button" class="btn btn-secondary" onclick="closeAuthModal()">Batal</button>
+          <button type="button" class="btn btn-primary" onclick="submitBrowserLogin()">Masuk</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Frontend Micro-interaction Scripts -->
+  <script>
+    function toggleMobileSidebar(forceState) {
+      const sidebar = document.getElementById('app-sidebar');
+      const overlay = document.getElementById('sidebar-overlay');
+      const btn = document.getElementById('mobile-menu-btn');
+      
+      const shouldOpen = forceState !== undefined ? forceState : !sidebar.classList.contains('open');
+      if (shouldOpen) {
+        sidebar.classList.add('open');
+        overlay.classList.add('active');
+        btn.setAttribute('aria-expanded', 'true');
+      } else {
+        sidebar.classList.remove('open');
+        overlay.classList.remove('active');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    // Keyboard accessibility: ESC key closes mobile sidebar
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        toggleMobileSidebar(false);
+      }
+    });
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      const span = document.createElement('span');
+      span.textContent = message;
+      toast.appendChild(span);
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.transition = 'opacity 0.25s var(--ease-smooth), transform 0.25s var(--ease-smooth)';
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px) scale(0.95)';
+        setTimeout(() => toast.remove(), 250);
+      }, 4200);
+    }
+
+    function showPersistentError(message) {
+      const banner = document.getElementById('persistent-alert');
+      const msg = document.getElementById('persistent-alert-msg');
+      if (banner && msg) {
+        msg.textContent = message;
+        banner.style.display = 'flex';
+      }
+    }
+
+    function hidePersistentError() {
+      const banner = document.getElementById('persistent-alert');
+      if (banner) banner.style.display = 'none';
+    }
+
+    async function apiPost(endpoint, data = null) {
+      try {
+        hidePersistentError();
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: data ? JSON.stringify(data) : null
+        });
+        const json = await response.json();
+        if (!response.ok) {
+          throw new Error(json.detail || 'Request failed');
+        }
+        return json;
+      } catch (err) {
+        showPersistentError(err.message);
+        showToast(err.message, 'error');
+        throw err;
+      }
+    }
+
+    // Interactive Clipboard Copy Helper
+    async function copyToClipboard(text, element) {
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        }
+      } catch (e) {
+        copied = false;
+      }
+      if (!copied) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          copied = document.execCommand('copy');
+          ta.remove();
+        } catch (e) {
+          copied = false;
+        }
+      }
+      if (copied) {
+        showToast(`Copied to clipboard: ${text.slice(0, 80)}${text.length > 80 ? '...' : ''}`, 'success');
+        if (element) {
+          const original = element.textContent;
+          element.textContent = 'Copied!';
+          setTimeout(() => { element.textContent = original; }, 1500);
+        }
+      } else {
+        showToast('Failed to copy to clipboard', 'error');
+      }
+    }
+
+    function openAuthModal() {
+      document.getElementById('auth-modal').style.display = 'flex';
+      document.getElementById('authApiKeyInput').focus();
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').style.display = 'none';
+    }
+
+    async function submitBrowserLogin() {
+      const key = (document.getElementById('authApiKeyInput').value || '').trim();
+      if (!key) return;
+      const resp = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_key: key })
+      });
+      if (resp.ok) {
+        closeAuthModal();
+        showToast('Autentikasi berhasil.', 'success');
+        setTimeout(() => window.location.reload(), 400);
+      } else {
+        showPersistentError('API Key tidak valid.');
+      }
+    }
+
+    (async function checkBrowserAuth() {
+      try {
+        const resp = await fetch('/api/auth/status');
+        if (!resp.ok) return;
+        const st = await resp.json();
+        const btn = document.getElementById('btn-auth-modal');
+        if (st.auth_enabled && !st.authenticated && btn) {
+          btn.style.display = 'inline-flex';
+        }
+      } catch (e) {}
+    })();
+
+    (async function syncRuntimeStatus() {
+      try {
+        const resp = await fetch('/api/runtime-status');
+        if (!resp.ok) return;
+        const rt = await resp.json();
+        const w = document.getElementById('badge-watcher-state');
+        const s = document.getElementById('badge-shield-state');
+        const m = document.getElementById('sidebar-mode-badge');
+        if (w && rt.watcher_running) {
+          w.textContent = 'PNP: ACTIVE';
+          w.style.color = '#047857';
+          w.style.borderColor = '#a7f3d0';
+          w.style.background = '#ecfdf5';
+        }
+        if (s && rt.shield_armed) {
+          s.textContent = 'SHIELD: ARMED';
+          s.style.color = '#047857';
+          s.style.borderColor = '#a7f3d0';
+          s.style.background = '#ecfdf5';
+        }
+        if (m && (rt.watcher_running || rt.shield_armed)) {
+          m.innerHTML = '<span class="pulse-dot"></span> LIVE';
+          m.style.color = '#047857';
+        }
+      } catch (e) {}
+    })();
+
+    (function connectLiveSocket() {
+      const dot = document.getElementById('ws-status-dot');
+      const txt = document.getElementById('ws-status-text');
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      try {
+        const ws = new WebSocket(`${proto}//${location.host}/ws/events`);
+        ws.onopen = () => {
+          if (dot) dot.style.background = '#047857';
+          if (txt) txt.textContent = 'SOCKET: CONNECTED';
+        };
+        ws.onclose = () => {
+          if (dot) dot.style.background = '#b45309';
+          if (txt) txt.textContent = 'SOCKET: OFFLINE';
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.type && msg.type.startsWith('fleet_')) {
+              showToast(`Fleet update: ${msg.type}`, 'success');
+            }
+          } catch (e) {}
+        };
+      } catch (e) {
+        if (txt) txt.textContent = 'SOCKET: OFFLINE';
+      }
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

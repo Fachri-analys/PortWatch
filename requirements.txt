@@ -1,0 +1,18 @@
+# PortWatch dependencies
+# Core stdlib usage only for cross-platform logic; the following are
+# Windows-specific and optional — modules degrade gracefully without them
+# (see src/portwatch/platform_check.py).
+
+pywin32>=306; sys_platform == "win32"
+WMI>=1.5.1; sys_platform == "win32"
+
+# Database & ORM
+sqlalchemy>=2.0.0
+
+# Local Web Dashboard
+fastapi>=0.100.0
+uvicorn>=0.20.0
+jinja2>=3.1.0
+
+# Development / testing only
+pytest>=7.4

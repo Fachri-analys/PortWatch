@@ -1,0 +1,78 @@
+name: PortWatch Tests
+
+# Runs the test suite on every push/PR. Includes a windows-latest job
+# deliberately: every prior audit in this project's history noted that
+# Windows-only code paths (registry, Event Log, CM_Locate_DevNodeW,
+# PowerShell cmdlets) were only ever mock-verified, never run on real
+# Windows. This workflow is the first place that limitation is actually
+# closed -- the windows-latest job runs the exact same suite WITHOUT
+# --mock, so Windows-only branches execute for real, not through their
+# fallback paths.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch: {}
+
+jobs:
+  test-linux:
+    name: Test (Linux, mock-verified paths)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run tests
+        run: python -m pytest tests/ -v
+      - name: Lint (pyflakes)
+        run: |
+          pip install pyflakes
+          python -m pyflakes src/portwatch/*.py main.py tests/*.py
+
+  test-windows:
+    name: Test (Windows, live code paths)
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies (incl. pywin32/WMI)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run tests (standard runner privileges -- NOT elevated)
+        run: python -m pytest tests/ -v
+      - name: Smoke-run main.py against the live system (read-only, non-interactive)
+        shell: pwsh
+        run: |
+          # Exercises platform_check + a single read-only USB recon pass
+          # against the actual GitHub-hosted Windows runner, with no admin
+          # elevation -- this is the "standard user" validation path.
+          python -c "
+          import sys; sys.path.insert(0, 'src')
+          from portwatch import platform_check, usb_recon, security_control_validation
+          readiness = platform_check.check_system()
+          print('\n'.join(readiness.summary_lines()))
+          assert readiness.is_windows, 'Expected a Windows runner'
+          devices = usb_recon.enumerate_usb_devices()
+          print(f'Live USB/HID enumeration: {len(devices)} device(s) found.')
+          results = security_control_validation.run_all_checks()
+          for r in results:
+              print(f'{r.control_name}: {r.status.value}')
+          "

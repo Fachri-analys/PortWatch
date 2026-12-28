@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="toolbar">
+  <div>
+    <div class="swiss-stamp" style="margin-bottom: 0.25rem;">[03 // THREAT HEURISTICS &amp; ATT&amp;CK MATRIX]</div>
+    <h3 style="font-size: 1.35rem; font-weight: 800; letter-spacing: -0.03em;">Security Findings &amp; Heuristics</h3>
+    <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.2rem; font-family: var(--font-mono);">
+      ANOMALY LOG: <code>{{ findings|length }} THREAT DETECTIONS RECORDED</code>
+    </p>
+  </div>
+  <div class="toolbar-actions">
+    <button id="btn-exfil" class="btn btn-primary" onclick="runExfiltrationAnalysis()" aria-label="Analyze Suspicious USB Data Exfiltration">
+      <span>Analyze Exfiltration Risk</span>
+    </button>
+    <button id="btn-deep-forensics" class="btn btn-secondary" onclick="runDeepForensics()" aria-label="Run Post-Unplug LNK and Non-USB Physical Vector Forensics">
+      <span>Deep Forensics (LNK/DMA/BTH)</span>
+    </button>
+    <button id="btn-open-ticket" class="btn btn-secondary" onclick="openIncidentTicket()" aria-label="Open Incident Ticket with Containment Playbook">
+      <span>Open Incident Ticket</span>
+    </button>
+    <button id="btn-correlate" class="btn btn-secondary" onclick="runCorrelation()" aria-label="Correlate Findings with Windows Security Events">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+      <span>Correlate with Event Log</span>
+    </button>
+  </div>
+</div>
+
+{% if storyline_pack and (storyline_pack.storyline or storyline_pack.playbook.policy_hardening) %}
+<div class="card" style="margin-bottom: 1.5rem;">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Incident Storyline &amp; Containment Playbook</h3>
+      <p class="card-subtitle">Blast-Radius Score: <strong>{{ storyline_pack.blast_radius_score }}/100</strong> ({{ storyline_pack.posture }}) &mdash; Ringkasan vektor serangan &amp; perintah isolasi siap salin.</p>
+    </div>
+  </div>
+  {% if storyline_pack.storyline %}
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.85rem; margin-bottom: 1rem;">
+    {% for item in storyline_pack.storyline %}
+    <div style="padding: 0.85rem; border: 1px solid var(--border-card); border-radius: var(--radius-sm); background: var(--bg-app);">
+      <div style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.25rem;">{{ item.vector }} ({{ item.highest_risk }})</div>
+      <div style="font-size: 0.8rem; color: var(--text-secondary);">{{ item.summary }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% set pb = storyline_pack.playbook %}
+  {% if pb.forensic_preservation or pb.device_isolation or pb.policy_hardening %}
+  <div style="display: flex; flex-direction: column; gap: 0.55rem;">
+    {% for cmd in pb.forensic_preservation %}
+    <div>
+      <span class="swiss-tag" style="margin-right: 0.4rem;">1. FORENSIC HASH</span>
+      <button type="button" class="clickable-code" onclick="copyToClipboard({{ cmd | tojson }}, this)" aria-label="Salin perintah forensic hash">{{ cmd }}</button>
+    </div>
+    {% endfor %}
+    {% for cmd in pb.device_isolation %}
+    <div>
+      <span class="swiss-tag" style="margin-right: 0.4rem;">2. ISOLATE DEVICE</span>
+      <button type="button" class="clickable-code" onclick="copyToClipboard({{ cmd | tojson }}, this)" aria-label="Salin perintah isolasi perangkat">{{ cmd }}</button>
+    </div>
+    {% endfor %}
+    {% for cmd in pb.policy_hardening %}
+    <div>
+      <span class="swiss-tag" style="margin-right: 0.4rem;">3. HARDEN POLICY</span>
+      <button type="button" class="clickable-code" onclick="copyToClipboard({{ cmd | tojson }}, this)" aria-label="Salin perintah hardening kebijakan">{{ cmd }}</button>
+    </div>
+    {% endfor %}
+    {% for cmd in pb.rollback_commands %}
+    <div>
+      <span class="swiss-tag" style="margin-right: 0.4rem;">ROLLBACK</span>
+      <button type="button" class="clickable-code" onclick="copyToClipboard({{ cmd | tojson }}, this)" aria-label="Salin perintah rollback perangkat">{{ cmd }}</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="table-container">
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 100px;">Finding ID</th>
+        <th style="width: 110px;">Severity</th>
+        <th style="min-width: 240px;">Finding Details &amp; Criteria</th>
+        <th style="min-width: 210px;">Evidence &amp; Manual Proof</th>
+        <th style="width: 130px;">MITRE ATT&amp;CK</th>
+        <th style="min-width: 240px;">Actionable Mitigation</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in findings %}
+      <tr>
+        <td>
+          <button type="button" class="clickable-code" data-copy="{{ f.finding_id }}" onclick="copyToClipboard(this.dataset.copy, this)" title="Click to copy finding ID" aria-label="Copy finding ID {{ f.finding_id }}">
+            {{ f.finding_id }}
+          </button>
+        </td>
+        <td>
+          <span class="badge badge-{{ f.risk_level.value.lower() }}">
+            <span class="badge-dot"></span> {{ f.risk_level.value }}
+          </span>
+        </td>
+        <td>
+          <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 0.2rem;">{{ f.title }}</div>
+          <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5;">{{ f.description }}</div>
+          {% if f.assessment_criteria %}
+            <div style="font-size: 0.74rem; color: var(--text-secondary); margin-top: 0.3rem;">
+              <strong>Logic/Criteria:</strong> {{ f.assessment_criteria }}
+            </div>
+          {% endif %}
+          {% if f.potential_impact %}
+            <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 0.2rem;">
+              <strong>Impact:</strong> {{ f.potential_impact }}
+            </div>
+          {% endif %}
+          <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.25rem;">
+            <em>Category: {{ f.finding_type.value }} &bull; Source: {{ f.data_source or f.module }}</em>
+          </div>
+        </td>
+        <td style="font-size: 0.825rem;">
+          <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem;">{{ f.confidence.value }}</div>
+          {% if f.evidence %}
+            <ul style="font-size: 0.75rem; color: var(--text-muted); padding-left: 1rem; line-height: 1.4; word-break: break-all;">
+              {% for e in f.evidence %}
+                <li>{{ e }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+          {% if f.verify_command %}
+            <button type="button" class="clickable-code" data-copy="{{ f.verify_command }}" onclick="copyToClipboard(this.dataset.copy, this)"
+                    title="Click to copy manual verification command" aria-label="Copy proof command"
+                    style="margin-top: 0.45rem; text-align: left; font-family: var(--font-mono); font-size: 0.7rem; display: block; width: 100%; word-break: break-all; cursor: pointer;">
+              $ {{ f.verify_command }}
+            </button>
+          {% endif %}
+        </td>
+        <td>
+          {% for m in f.mitre_techniques %}
+            <button type="button" class="clickable-code" data-copy="{{ m }}" onclick="copyToClipboard(this.dataset.copy, this)" title="Click to copy MITRE ID" aria-label="Copy MITRE technique {{ m }}" style="display: inline-block; margin-bottom: 0.25rem; font-size: 0.725rem;">
+              {{ m }}
+            </button><br>
+          {% else %}
+            <span style="color: var(--text-muted);">&mdash;</span>
+          {% endfor %}
+        </td>
+        <td style="font-size: 0.825rem; color: var(--text-secondary); max-width: 300px; line-height: 1.5;">
+          {% if f.recommendation %}{{ f.recommendation }}{% else %}<span style="color: var(--text-muted);">&mdash;</span>{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 2.75rem;">
+          No security findings recorded yet. Perform a scan or HID assessment from the Dashboard.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function runExfiltrationAnalysis() {
+    const btn = document.getElementById('btn-exfil');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Analyzing...`;
+    try {
+      const res = await apiPost('/api/assessment/exfiltration');
+      showToast(res.message, 'success');
+      setTimeout(() => location.reload(), 800);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<span>Analyze Exfiltration Risk</span>`;
+    }
+  }
+
+  async function runDeepForensics() {
+    const btn = document.getElementById('btn-deep-forensics');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Scanning...`;
+    try {
+      const res = await apiPost('/api/assessment/deep-forensics');
+      showToast(`Deep forensics selesai: ${res.findings_count} temuan baru.`, 'success');
+      setTimeout(() => location.reload(), 800);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<span>Deep Forensics (LNK/DMA/BTH)</span>`;
+    }
+  }
+
+  async function openIncidentTicket() {
+    const btn = document.getElementById('btn-open-ticket');
+    btn.disabled = true;
+    try {
+      const res = await apiPost('/api/assessment/tickets/open');
+      showToast(`Tiket insiden dibuat: ${res.ticket.ticket_id}`, 'success');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function runCorrelation() {
+    const btn = document.getElementById('btn-correlate');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Correlating...`;
+    try {
+      const res = await apiPost('/api/assessment/correlate');
+      showToast(res.message, 'success');
+      setTimeout(() => location.reload(), 800);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<span>Correlate with Event Log</span>`;
+    }
+  }
+</script>
+{% endblock %}

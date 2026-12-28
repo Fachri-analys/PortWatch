@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 520" width="860" height="520" role="img" aria-label="PortWatch CLI Menu Screenshot">
+  <rect width="860" height="520" rx="12" fill="#0f172a"/>
+  <rect width="860" height="36" rx="12" fill="#1e293b"/>
+  <rect y="24" width="860" height="12" fill="#1e293b"/>
+  <circle cx="22" cy="18" r="6" fill="#ef4444"/>
+  <circle cx="42" cy="18" r="6" fill="#f59e0b"/>
+  <circle cx="62" cy="18" r="6" fill="#10b981"/>
+  <text x="430" y="23" text-anchor="middle" fill="#94a3b8" font-family="Consolas, 'Courier New', monospace" font-size="12">PortWatch CLI — Windows Security Assessment Toolkit</text>
+  <g font-family="Consolas, 'Courier New', monospace" font-size="13.5" fill="#e2e8f0">
+    <text x="26" y="64" fill="#10b981">$ python main.py --cli</text>
+    <text x="26" y="92" fill="#34d399">  [ PORTWATCH | USB/HID Threat Defense &amp; Forensics ]  v2.1.0</text>
+    <text x="26" y="114" fill="#94a3b8">  OS: Windows 10 (Build 10.0.19045) | Python: 3.14.6 | Native: winreg + wevtutil</text>
+    <text x="26" y="142" fill="#64748b">------------------------------------------------------------------------</text>
+    <text x="26" y="166"> 1) USB Reconnaissance</text>
+    <text x="26" y="188"> 2) HID Assessment</text>
+    <text x="26" y="210"> 3) Attack Simulation (scenario tracking, consent-gated)</text>
+    <text x="26" y="232"> 4) Security Control Validation</text>
+    <text x="26" y="254"> 5) Event Investigation</text>
+    <text x="26" y="276"> 6) Detection Evaluation</text>
+    <text x="26" y="298"> 7) View Session Summary</text>
+    <text x="26" y="320"> 8) Generate HTML &amp; PDF Report</text>
+    <text x="26" y="342"> 9) Export CSV    10) Export JSON    11) Save Baseline    12) Drift Compare</text>
+    <text x="26" y="364">13) Write Manifest  14) Verify Integrity  15) Correlate Findings</text>
+    <text x="26" y="386" fill="#38bdf8">16) Exfiltration &amp; Covert Channel Analysis</text>
+    <text x="26" y="408" fill="#38bdf8">17) Deep Forensics (Post-Unplug LNK/4688, DMA, BTH, SD, GoodUSB)</text>
+    <text x="26" y="430" fill="#38bdf8">18) Incident Storyline &amp; Containment Playbook</text>
+    <text x="26" y="452" fill="#38bdf8">19) Smart Allowlist Advisor (90-day)  20) Canary Tripwire  21) Artifact Hunt</text>
+    <text x="26" y="476" fill="#94a3b8"> 0) Exit</text>
+    <text x="26" y="502" fill="#10b981">Select an option: _</text>
+  </g>
+</svg>

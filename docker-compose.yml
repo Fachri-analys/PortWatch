@@ -1,0 +1,18 @@
+# Minimal wrapper around the Dockerfile for a consistent dev/test
+# environment. Same limitation as Dockerfile applies: this is Linux, so it
+# runs PortWatch's test suite (mock/fallback paths), not a real Windows
+# assessment. No other services are defined here — a webhook listener or
+# web dashboard service is NOT included; see the PR/conversation notes on
+# why those need explicit confirmation before being added to this project.
+
+services:
+  tests:
+    build: .
+    volumes:
+      - ./reports:/app/reports
+      - ./logs:/app/logs
+    command: ["python", "-m", "pytest", "tests/", "-v"]
+
+  lint:
+    build: .
+    command: ["python", "-m", "pyflakes", "src/portwatch", "main.py", "tests"]

@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="toolbar">
+  <div>
+    <div class="swiss-stamp" style="margin-bottom: 0.25rem;">[01 // HARDWARE TOPOLOGY &amp; PNP INVENTORY]</div>
+    <h3 style="font-size: 1.35rem; font-weight: 800; letter-spacing: -0.03em;">Enumerated Hardware Devices</h3>
+    <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.2rem; font-family: var(--font-mono);">
+      CONFIG-MGR: <code>CM_Locate_DevNodeW ({{ devices|length }} INSTANCES)</code>
+    </p>
+  </div>
+  <div class="toolbar-actions">
+    <button id="btn-allowlist-draft" class="btn btn-secondary" onclick="generateAllowlistDraft()" aria-label="Generate Smart Allowlist Draft">
+      <span>Smart Allowlist Advisor</span>
+    </button>
+    <button id="btn-scan" class="btn btn-primary" onclick="runScan()">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
+      <span>Refresh Hardware Scan</span>
+    </button>
+  </div>
+</div>
+
+<div id="allowlist-advisor-card" class="card" style="display: none; margin-bottom: 1.5rem;">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Zero-Touch Allowlist Advisor (Draft 90 Hari)</h3>
+      <p class="card-subtitle" id="allowlist-advisor-summary"></p>
+    </div>
+    <button type="button" class="btn btn-secondary" onclick="copyAllowlistJson(this)">Salin JSON</button>
+  </div>
+  <pre id="allowlist-advisor-json" style="background: var(--bg-app); border: 1px solid var(--border-card); padding: 0.85rem; border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 0.78rem; overflow-x: auto; max-height: 240px;"></pre>
+</div>
+
+<!-- Search & Filter Controls -->
+<div class="card" style="margin-bottom: 1.75rem; padding: 1.15rem 1.4rem;">
+  <div style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+    <div style="flex: 1; min-width: 280px; position: relative;" class="form-group">
+      <label for="searchInput" class="form-label">Search Hardware</label>
+      <input type="text" id="searchInput" placeholder="Filter by VID, PID, name, serial or devnode..." 
+             style="background: var(--bg-input); border: 1px solid var(--border-card); color: var(--text-primary); padding: 0.55rem 0.95rem; border-radius: var(--radius-sm); width: 100%; font-family: var(--font-body); font-size: 0.85rem; transition: border-color 0.15s ease;"
+             oninput="filterDevices()">
+    </div>
+    <div class="form-group">
+      <label for="statusFilter" class="form-label">Connection Status</label>
+      <select id="statusFilter" onchange="filterDevices()" 
+              style="background: var(--bg-input); border: 1px solid var(--border-card); color: var(--text-primary); padding: 0.55rem 0.95rem; border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 0.85rem; cursor: pointer;">
+        <option value="ALL">All Hardware Statuses</option>
+        <option value="Present">Present (Active DevNodes)</option>
+        <option value="Historical">Historical (Disconnected)</option>
+        <option value="Unknown">Unknown Status</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="table-container">
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 17%;">Hardware Identity</th>
+        <th style="width: 9%;">Live Status</th>
+        <th style="width: 12%;">VID : PID</th>
+        <th style="width: 14%;">Manufacturer / Driver</th>
+        <th style="width: 15%;">Serial &amp; Timestamps</th>
+        <th style="width: 11%;">Policy State</th>
+        <th style="width: 22%;">Instance ID &amp; Manual Proof</th>
+      </tr>
+    </thead>
+    <tbody id="deviceTableBody">
+      {% for d in devices %}
+      <tr class="device-row" data-name="{{ d.device_name|lower }} {{ d.description|lower }} {{ d.device_id|lower }} {{ d.serial_number|lower if d.serial_number else '' }}" data-status="{{ d.status }}">
+        <td>
+          <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 0.15rem;">
+            {{ d.device_name or d.description or 'Generic USB Device' }}
+          </div>
+          {% if d.is_hid %}
+            <span class="badge badge-info" style="font-size: 0.65rem; padding: 0.1rem 0.45rem;">HID Input/Control</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if 'Present' in d.status %}
+            <span class="badge badge-pass"><span class="badge-dot"></span> Present</span>
+          {% elif 'Historical' in d.status %}
+            <span class="badge badge-info"><span class="badge-dot"></span> Historical</span>
+          {% else %}
+            <span class="badge badge-unknown"><span class="badge-dot"></span> {{ d.status }}</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if d.vendor_id and d.product_id %}
+            <button type="button" class="clickable-code" style="white-space: nowrap;" data-copy="{{ d.vendor_id }}:{{ d.product_id }}" onclick="copyToClipboard(this.dataset.copy, this)" title="Click to copy VID:PID" aria-label="Copy VID and PID {{ d.vendor_id }}:{{ d.product_id }}">{{ d.vendor_id }}:{{ d.product_id }}</button>
+          {% else %}
+            <span style="color: var(--text-muted);">&mdash;</span>
+          {% endif %}
+        </td>
+        <td style="font-size: 0.8rem;">
+          <div>{{ d.manufacturer or d.device_class or '—' }}</div>
+          {% if d.driver_service %}
+            <div style="font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-mono);">Svc: {{ d.driver_service }}</div>
+          {% endif %}
+        </td>
+        <td style="font-size: 0.76rem;">
+          {% if d.serial_number %}
+            <button type="button" class="clickable-code" data-copy="{{ d.serial_number }}" onclick="copyToClipboard(this.dataset.copy, this)" title="Click to copy serial" aria-label="Copy serial {{ d.serial_number }}">{{ d.serial_number }}</button>
+          {% else %}
+            <span style="color: var(--text-muted);">None</span>
+          {% endif %}
+          {% if d.first_connected %}
+            <div style="color: var(--text-muted); margin-top: 0.2rem;">1st: {{ d.first_connected }}</div>
+          {% endif %}
+          {% if d.last_connected %}
+            <div style="color: var(--text-muted);">Mod: {{ d.last_connected }}</div>
+          {% endif %}
+        </td>
+        <td>
+          {% if d.allowlist_match is true %}
+            <span class="badge badge-pass"><span class="badge-dot"></span> Allowed</span>
+          {% elif d.allowlist_match is false %}
+            <span class="badge badge-fail"><span class="badge-dot"></span> Deviation</span>
+          {% else %}
+            <span style="color: var(--text-muted); font-size: 0.75rem;">Unconfigured</span>
+          {% endif %}
+        </td>
+        <td>
+          <button type="button" class="clickable-code" data-copy="{{ d.device_id }}" onclick="copyToClipboard(this.dataset.copy, this)" title="Click to copy Device Instance ID" aria-label="Copy device instance ID" style="font-size: 0.72rem; word-break: break-all;">
+            {{ d.device_id }}
+          </button>
+          {% if d.verify_command %}
+            <button type="button" class="clickable-code" data-copy="{{ d.verify_command }}" onclick="copyToClipboard(this.dataset.copy, this)"
+                    title="Click to copy manual PowerShell/Registry proof command" aria-label="Copy device proof command"
+                    style="margin-top: 0.35rem; text-align: left; font-family: var(--font-mono); font-size: 0.68rem; display: block; cursor: pointer;">
+              [ Copy Proof Cmd ]
+            </button>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2.5rem;">
+          No hardware devices enumerated yet. Click "Refresh Hardware Scan" above.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function filterDevices() {
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    const status = document.getElementById('statusFilter').value;
+    const rows = document.querySelectorAll('.device-row');
+
+    rows.forEach(row => {
+      const rowText = row.getAttribute('data-name');
+      const rowStatus = row.getAttribute('data-status');
+      const matchesSearch = rowText.includes(query);
+      const matchesStatus = status === 'ALL' || rowStatus.includes(status);
+
+      row.style.display = matchesSearch && matchesStatus ? '' : 'none';
+    });
+  }
+
+  async function generateAllowlistDraft() {
+    const btn = document.getElementById('btn-allowlist-draft');
+    btn.disabled = true;
+    try {
+      const resp = await fetch('/api/assessment/allowlist-advisor');
+      const data = await resp.json();
+      document.getElementById('allowlist-advisor-summary').textContent =
+        `${data.recommended_count} perangkat aman direkomendasikan, ${data.excluded_count} perangkat berisiko/storage dikecualikan otomatis (berlaku s.d. ${data.expires_at}).`;
+      document.getElementById('allowlist-advisor-json').textContent = JSON.stringify(data.rules_snippet, null, 2);
+      document.getElementById('allowlist-advisor-card').style.display = 'block';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function copyAllowlistJson(btn) {
+    const text = document.getElementById('allowlist-advisor-json').textContent || '';
+    if (text) copyToClipboard(text, btn);
+  }
+
+  async function runScan() {
+    const btn = document.getElementById('btn-scan');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Scanning...`;
+    try {
+      const res = await apiPost('/api/recon/usb/scan');
+      showToast(res.message, 'success');
+      setTimeout(() => location.reload(), 800);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<span>Refresh Hardware Scan</span>`;
+    }
+  }
+</script>
+{% endblock %}

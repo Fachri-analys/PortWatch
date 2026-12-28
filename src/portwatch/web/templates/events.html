@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="toolbar">
+  <div>
+    <div class="swiss-stamp" style="margin-bottom: 0.25rem;">[05 // FORENSIC TIMELINE &amp; LOG CHANNELS]</div>
+    <h3 style="font-size: 1.35rem; font-weight: 800; letter-spacing: -0.03em;">Forensic Event Timeline</h3>
+    <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.2rem; font-family: var(--font-mono);">
+      LOG RECORDS: <code>{{ events|length }} ENTRIES COLLECTED</code>
+    </p>
+  </div>
+  <div class="toolbar-actions" style="display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center;">
+    <select id="logChannel" aria-label="Select Windows Event Channel"
+            style="background: var(--bg-input); border: 1px solid var(--border-card); color: var(--text-primary); padding: 0.45rem 0.75rem; border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 0.78rem;">
+      <option value="Microsoft-Windows-Kernel-PnP/Configuration">Kernel-PnP/Configuration (USB Arrival/Driver)</option>
+      <option value="System">System</option>
+      <option value="Microsoft-Windows-DriverFrameworks-UserMode/Operational">DriverFrameworks-UserMode</option>
+      <option value="Security">Security (Requires Admin)</option>
+      <option value="Application">Application</option>
+    </select>
+    <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; font-family: var(--font-mono); color: var(--text-secondary); cursor: pointer;">
+      <input type="checkbox" id="usbOnlyToggle" checked>
+      USB IDs Only
+    </label>
+    <button id="btn-ev" class="btn btn-primary" onclick="queryEvents()" aria-label="Query Windows Event Log">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
+      <span>Query Event Logs</span>
+    </button>
+  </div>
+</div>
+
+{% if access_issues %}
+<div class="card" style="margin-bottom: 1.75rem; border-left: 3px solid var(--status-high); background: rgba(249, 115, 22, 0.05);">
+  <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
+    <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--status-high);"></span>
+    <h4 style="color: var(--status-high); font-size: 0.9rem; font-weight: 600;">Event Log Access Warnings</h4>
+  </div>
+  <ul style="font-size: 0.8rem; padding-left: 1.25rem; color: var(--text-secondary); line-height: 1.5;">
+    {% for issue in access_issues %}
+      <li>{{ issue }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="table-container">
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 195px;">Timestamp (UTC)</th>
+        <th style="width: 105px;">Event ID</th>
+        <th style="width: 185px;">Provider / Channel</th>
+        <th style="width: 130px;">Target Machine</th>
+        <th>Event Description / Payload Message</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ev in events %}
+      <tr>
+        <td>
+          <button type="button" class="clickable-code" style="font-size: 0.71rem; display: inline-block;" data-copy="{{ ev.time_created }}" onclick="copyToClipboard(this.dataset.copy, this)" title="Click to copy timestamp" aria-label="Copy event timestamp {{ ev.time_created }}">
+            {{ ev.time_created or '—' }}
+          </button>
+        </td>
+        <td>
+          <span class="badge badge-info"><span class="badge-dot"></span> ID {{ ev.event_id }}</span>
+          <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem;">{{ ev.level }}</div>
+        </td>
+        <td style="font-size: 0.8rem; color: var(--text-primary); font-weight: 500;">
+          <div>{{ ev.source or ev.log_name }}</div>
+          <div style="font-size: 0.7rem; color: var(--text-muted);">{{ ev.log_name }}</div>
+        </td>
+        <td style="font-size: 0.8rem; color: var(--text-secondary);">
+          {{ ev.computer or '—' }}
+        </td>
+        <td style="font-size: 0.8rem; max-width: 450px; word-break: break-word; line-height: 1.5;">
+          <div>{{ ev.message or '—' }}</div>
+          {% if ev.raw_xml %}
+            <button type="button" class="clickable-code" data-copy="{{ ev.raw_xml }}" onclick="copyToClipboard(this.dataset.copy, this)"
+                    title="Copy raw Windows Event XML for manual DFIR proof" aria-label="Copy raw event XML"
+                    style="margin-top: 0.3rem; font-family: var(--font-mono); font-size: 0.68rem; cursor: pointer;">
+              [ Copy Raw XML ]
+            </button>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2.75rem;">
+          No events queried yet. Click <strong>Query Event Logs</strong> to read Windows Event channels.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function queryEvents() {
+    const btn = document.getElementById('btn-ev');
+    const logName = document.getElementById('logChannel').value;
+    const usbOnly = document.getElementById('usbOnlyToggle').checked;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Querying event logs...`;
+    try {
+      const res = await apiPost('/api/recon/events/query', { log_name: logName, max_records: 200, usb_only: usbOnly });
+      showToast(`Retrieved ${res.records_retrieved} event records from ${res.log_name}.`, 'success');
+      setTimeout(() => location.reload(), 800);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<span>Query Event Logs</span>`;
+    }
+  }
+</script>
+{% endblock %}
