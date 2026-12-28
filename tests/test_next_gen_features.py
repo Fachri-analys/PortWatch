@@ -98,10 +98,11 @@ def test_keystroke_shield_human_typing_allowed():
     shield = KeystrokeShield(kpm_threshold=900.0)
     # Simulate normal human typing with high jitter: ~150ms per key -> ~400 KPM
     import random
+    rng = random.Random(42)
     sim_time = 1000.0
     for _ in range(20):
         shield.register_keystroke(custom_time=sim_time)
-        sim_time += random.uniform(0.12, 0.25)
+        sim_time += rng.uniform(0.12, 0.25)
     metrics = shield.compute_metrics()
     assert metrics.is_superhuman is False
     assert metrics.is_injection_attack is False
