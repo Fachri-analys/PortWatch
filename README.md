@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-2.1.0-0f172a?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-2.1.1-0f172a?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-047857?style=flat-square">
   <img alt="Tests" src="https://img.shields.io/badge/tests-387%20passed-047857?style=flat-square">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-334155?style=flat-square">
@@ -56,7 +56,7 @@ Antarmuka web menggunakan desain **Experimental Editorial Brutalism** (kanvas Ve
 ## Cara Menjalankan
 
 ### 1. Tanpa Python (Windows Standalone `.exe`)
-Unduh `portwatch.exe` siap pakai dari [GitHub Releases v2.1.0](https://github.com/Fachri-analys/PortWatch/releases/tag/v2.1.0), atau build dari source dengan `build_exe.ps1`:
+Unduh `portwatch.exe` siap pakai dari [GitHub Releases v2.1.1](https://github.com/Fachri-analys/PortWatch/releases/tag/v2.1.1), atau build dari source dengan `build_exe.ps1`:
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File build_exe.ps1
 ```
