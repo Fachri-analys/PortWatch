@@ -38,7 +38,7 @@ jobs:
       - name: Lint (pyflakes)
         run: |
           pip install pyflakes
-          python -m pyflakes src/portwatch/*.py main.py tests/*.py
+          python -m pyflakes src/portwatch/ main.py tests/
 
   test-windows:
     name: Test (Windows, live code paths)
