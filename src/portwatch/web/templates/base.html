@@ -83,7 +83,7 @@
     <div class="sidebar-footer">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem;">
         <span class="swiss-stamp" style="font-size: 0.7rem;" id="sidebar-core-stamp">[ <strong>PW-CORE</strong> // READY ]</span>
-        <span class="live-indicator" id="sidebar-mode-badge" style="color: var(--text-secondary);"><span class="pulse-dot" style="background: #64748b;"></span> STANDBY</span>
+        <span class="live-indicator" id="sidebar-mode-badge" style="color: #D4C4EC;"><span class="pulse-dot" style="background: #E5D8F5;"></span> STANDBY</span>
       </div>
       <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
         <span id="badge-watcher-state" class="swiss-tag" style="font-size: 0.62rem;">PNP: ON-DEMAND</span>
@@ -120,6 +120,16 @@
     </header>
 
     <main id="main-content" class="content-area" role="main">
+      <section class="editorial-poster" aria-label="Page Poster Header">
+        <div class="editorial-poster-slab">
+          <div class="editorial-poster-kicker">PORTWATCH // HARDWARE SECURITY TELEMETRY</div>
+          <h1 class="editorial-poster-title">{{ page_title }}</h1>
+        </div>
+        <aside class="editorial-poster-aside">
+          <div style="font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.35rem;">POSTURE // {{ active_nav | default('SOC') | upper }}</div>
+          <div>VERMILION FIELD · PALE LAVENDER DISPLAY · REAL-TIME BUS &amp; FLEET RECON</div>
+        </aside>
+      </section>
       <div id="persistent-alert" role="alert" aria-live="assertive" style="display: none; margin-bottom: 1.25rem; padding: 0.85rem 1.15rem; border-radius: var(--radius-md); background: var(--status-critical-bg); border: 1px solid var(--status-critical-border); color: #be123c; font-size: 0.85rem; justify-content: space-between; align-items: center; gap: 1rem;">
         <div>
           <strong style="font-weight: 700;">Operasi Gagal:</strong>
