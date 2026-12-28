@@ -11,6 +11,8 @@ required to show well-known, stable technique IDs/names).
 """
 from __future__ import annotations
 
+from typing import Any
+
 MITRE_REFERENCE: dict[str, str] = {
     "T1200": "Hardware Additions",
     "T1091": "Replication Through Removable Media",
