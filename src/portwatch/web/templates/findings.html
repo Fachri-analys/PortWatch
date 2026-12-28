@@ -19,6 +19,15 @@
     <button id="btn-open-ticket" class="btn btn-secondary" onclick="openIncidentTicket()" aria-label="Open Incident Ticket with Containment Playbook">
       <span>Open Incident Ticket</span>
     </button>
+    <button id="btn-canary-deploy" class="btn btn-secondary" onclick="deployCanary()" aria-label="Deploy USB Canary Tripwire">
+      <span>Deploy Canary</span>
+    </button>
+    <button id="btn-canary-check" class="btn btn-secondary" onclick="checkCanary()" aria-label="Check USB Canary Tripwires">
+      <span>Check Canary</span>
+    </button>
+    <button id="btn-artifact-hunt" class="btn btn-secondary" onclick="runArtifactHunt()" aria-label="Run DFIR Artifact Hunt and Export USBGuard Rules">
+      <span>DFIR Hunt</span>
+    </button>
     <button id="btn-correlate" class="btn btn-secondary" onclick="runCorrelation()" aria-label="Correlate Findings with Windows Security Events">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
       <span>Correlate with Event Log</span>
@@ -196,6 +205,43 @@
     try {
       const res = await apiPost('/api/assessment/tickets/open');
       showToast(`Tiket insiden dibuat: ${res.ticket.ticket_id}`, 'success');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function deployCanary() {
+    const btn = document.getElementById('btn-canary-deploy');
+    btn.disabled = true;
+    try {
+      const res = await apiPost('/api/assessment/canary/deploy');
+      showToast(`Canary aktif: ${res.canary.canary_id}`, 'success');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function checkCanary() {
+    const btn = document.getElementById('btn-canary-check');
+    btn.disabled = true;
+    try {
+      const res = await apiPost('/api/assessment/canary/check');
+      showToast(`Canary check selesai: ${res.findings_count} alert baru.`, res.findings_count > 0 ? 'error' : 'success');
+      if (res.findings_count > 0) setTimeout(() => location.reload(), 800);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function runArtifactHunt() {
+    const btn = document.getElementById('btn-artifact-hunt');
+    btn.disabled = true;
+    try {
+      const resp = await fetch('/api/assessment/hunt');
+      const data = await resp.json();
+      const total = data.artifact_hunt ? data.artifact_hunt.total_artifacts : 0;
+      const rules = data.usbguard_rules ? data.usbguard_rules.length : 0;
+      showToast(`DFIR Hunt: ${total} artefak ditemukan, ${rules} aturan USBGuard siap.`, 'success');
     } finally {
       btn.disabled = false;
     }

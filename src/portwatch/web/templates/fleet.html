@@ -75,7 +75,7 @@
       <thead>
         <tr>
           <th style="width: 48px;"><input type="checkbox" id="selectAllIps" aria-label="Pilih semua IP" onclick="toggleAllIps(this)"></th>
-          <th>IP Address</th>
+          <th style="min-width: 135px; white-space: nowrap;">IP Address</th>
           <th>Hostname</th>
           <th>Sistem Operasi</th>
           <th>Status</th>
@@ -88,8 +88,8 @@
           {% for ep in endpoints %}
           <tr>
             <td><input type="checkbox" class="ip-checkbox" value="{{ ep.ip_address }}" aria-label="Pilih target {{ ep.ip_address }}"></td>
-            <td>
-              <button type="button" class="clickable-code" onclick="copyToClipboard('{{ ep.ip_address }}', this)" aria-label="Salin IP {{ ep.ip_address }}">{{ ep.ip_address }}</button>
+            <td style="white-space: nowrap;">
+              <button type="button" class="clickable-code" style="white-space: nowrap;" onclick="copyToClipboard('{{ ep.ip_address }}', this)" aria-label="Salin IP {{ ep.ip_address }}">{{ ep.ip_address }}</button>
             </td>
             <td style="font-weight: 600;">{{ ep.hostname }}</td>
             <td>{{ ep.os_info }}</td>
@@ -142,7 +142,7 @@
       <thead>
         <tr>
           <th>Job ID</th>
-          <th>Target IP</th>
+          <th style="min-width: 135px; white-space: nowrap;">Target IP</th>
           <th>Hostname</th>
           <th>Status</th>
           <th>Ringkasan</th>
@@ -154,7 +154,7 @@
           {% for job in jobs %}
           <tr>
             <td><code>{{ job.job_id }}</code></td>
-            <td><code>{{ job.ip_address }}</code></td>
+            <td style="white-space: nowrap;"><code>{{ job.ip_address }}</code></td>
             <td style="font-weight: 600;">{{ job.hostname }}</td>
             <td>
               {% if job.status == 'completed' %}
@@ -232,7 +232,7 @@
                 <span style="color: #047857; font-weight: 700;">{{ entry.level }}</span>
               {% endif %}
             </td>
-            <td><code>{{ entry.ip_address }}</code></td>
+            <td style="white-space: nowrap;"><code>{{ entry.ip_address }}</code></td>
             <td>{{ entry.hostname }}</td>
             <td>{{ entry.message }}</td>
           </tr>

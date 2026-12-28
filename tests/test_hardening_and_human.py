@@ -91,3 +91,38 @@ def test_retention_prunes_old_reports_and_logs(tmp_path: Path):
     assert res["removed_logs"] == 3
     assert active.exists()
     assert len(list(logs.glob("portwatch_*.log"))) == 2
+
+
+def test_logging_setup_levels_silent_by_default(tmp_path: Path):
+    import logging
+    from portwatch.logging_setup import setup_logging
+
+    lg_default = setup_logging(tmp_path)
+    assert lg_default.handlers[0].level == logging.WARNING
+
+    lg_quiet = setup_logging(tmp_path, quiet=True)
+    assert lg_quiet.handlers[0].level == logging.ERROR
+
+    lg_verbose = setup_logging(tmp_path, verbose=True)
+    assert lg_verbose.handlers[0].level == logging.DEBUG
+
+
+def test_usn_reader_and_findings_fleet_ui_controls():
+    from portwatch.post_unplug_forensics import read_usn_journal_recent_records
+
+    rows, err = read_usn_journal_recent_records("C:", use_mock=True)
+    assert err is None
+    assert len(rows) == 1
+
+    svc = PortWatchService(use_mock=True)
+    app = create_app(service=svc)
+    client = TestClient(app)
+
+    findings_html = client.get("/findings").text
+    assert "Deploy Canary" in findings_html
+    assert "Check Canary" in findings_html
+    assert "DFIR Hunt" in findings_html
+
+    fleet_html = client.get("/fleet").text
+    assert "min-width: 135px; white-space: nowrap;" in fleet_html
+

@@ -354,7 +354,24 @@ class PortWatchService:
                 self.session.devices, use_mock=self.use_mock
             )
             goodusb_findings = research_defenses.evaluate_goodusb_expectation(self.session.devices)
-            new_findings = merge_findings(self.session.findings, post_findings + phys_findings + goodusb_findings)
+            proc_events = [
+                {
+                    "process_name": e.message,
+                    "timestamp": e.time_created,
+                    "command_line": e.message[:180],
+                }
+                for e in self.session.events
+                if e.event_id == 4688
+            ]
+            hid_shell_findings = (
+                research_defenses.correlate_hid_shell_window(self.session.devices, proc_events)
+                if proc_events
+                else []
+            )
+            new_findings = merge_findings(
+                self.session.findings,
+                post_findings + phys_findings + goodusb_findings + hid_shell_findings,
+            )
             for f in new_findings:
                 if f.risk_level in (RiskLevel.HIGH, RiskLevel.CRITICAL):
                     self.alert_manager.alert_finding(f)

@@ -206,6 +206,33 @@ def query_usn_journal_status(drive_letter: str = "C:", *, use_mock: bool = False
         return None, str(exc)
 
 
+def read_usn_journal_recent_records(
+    drive_letter: str = "C:",
+    *,
+    max_lines: int = 40,
+    use_mock: bool = False,
+) -> tuple[list[str], Optional[str]]:
+    """Read-only summary of recent NTFS USN Journal records (requires elevation on Windows)."""
+    if use_mock:
+        return [f"USN Mock: FileCreate|Close {drive_letter}\\export_data.zip"], None
+    if sys.platform != "win32":
+        return [], "Non-Windows platform: USN Journal unavailable."
+    try:
+        proc = subprocess.run(
+            ["fsutil", "usn", "readjournal", drive_letter, "csv"],
+            capture_output=True,
+            text=True,
+            timeout=6,
+        )
+        if proc.returncode != 0:
+            err = (proc.stderr or proc.stdout or "").strip() or "USN readjournal requires Administrator."
+            return [], err
+        lines = [ln.strip() for ln in (proc.stdout or "").splitlines() if ln.strip()]
+        return lines[-max_lines:], None
+    except (OSError, subprocess.SubprocessError) as exc:
+        return [], str(exc)
+
+
 def analyze_post_unplug_forensics(
     *,
     recent_dir: Optional[Path] = None,
