@@ -54,7 +54,7 @@
 ## Cara Menjalankan
 
 ### 1. Tanpa Python (Windows Standalone `.exe`)
-Build executable dari source dengan `build_exe.ps1`:
+Unduh `portwatch.exe` siap pakai dari [GitHub Releases v2.1.0](https://github.com/Fachri-analys/PortWatch/releases/tag/v2.1.0), atau build dari source dengan `build_exe.ps1`:
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File build_exe.ps1
 ```
