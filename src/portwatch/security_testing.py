@@ -10,6 +10,7 @@ evidence, using four explicit states: PASS, FAIL, NOT TESTED, and ERROR.
 """
 from __future__ import annotations
 
+import sys
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -417,9 +418,16 @@ def _run_controls_validation(session: AssessmentSession) -> SecurityTestResult:
     for c in failed[:5]:
         evidence.append(f"Non-compliant: {c.control_name} (observed={c.observed_state}, expected={c.expected_state})")
 
-    if len(controls) == 0 or (len(passed) == 0 and len(failed) == 0):
+    if len(controls) == 0:
         status = TestExecutionStatus.ERROR
         outcome = "Unable to verify endpoint security controls"
+    elif len(passed) == 0 and len(failed) == 0:
+        if sys.platform != "win32":
+            status = TestExecutionStatus.NOT_TESTED
+            outcome = "Not tested (Windows endpoint controls require Windows OS)"
+        else:
+            status = TestExecutionStatus.ERROR
+            outcome = "Unable to verify endpoint security controls"
     elif failed:
         status = TestExecutionStatus.FAIL
         outcome = f"{len(failed)} security control(s) non-compliant"
