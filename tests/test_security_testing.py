@@ -1,4 +1,5 @@
 """Tests for real Security Testing & Validation engine, Matrix, API, and Reporting."""
+import sys
 from pathlib import Path
 
 import pytest
@@ -56,7 +57,8 @@ def test_execute_real_local_security_tests():
         assert len(r.evidence) >= 1
 
     m = security_testing.compute_test_matrix(results)
-    assert m["executed_count"] >= 5  # canary may be NOT TESTED if none deployed
+    min_executed = 5 if sys.platform == "win32" else 4
+    assert m["executed_count"] >= min_executed  # canary/Windows-only controls may be NOT TESTED
     assert m["coverage_pct"] > 0.0
 
 
