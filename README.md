@@ -9,13 +9,6 @@
   validasi kontrol endpoint Windows, serta pemantauan multi-komputer di jaringan lokal (LAN).
 </p>
 
-<p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-2.1.1-0f172a?style=flat-square">
-  <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-047857?style=flat-square">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-393%20passed-047857?style=flat-square">
-  <img alt="License" src="https://img.shields.io/badge/license-MIT-334155?style=flat-square">
-</p>
-
 ---
 
 ## Tampilan
