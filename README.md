@@ -13,8 +13,6 @@
 
 ## Tampilan
 
-Antarmuka web menggunakan desain **Experimental Editorial Brutalism** (kanvas Vermilion `#F04424`, tipografi besar Pale Lavender `#E5D8F5`, layout asimetris, dan kontras tinggi).
-
 ### Web Dashboard
 ![PortWatch Web Dashboard](docs/assets/ui-dashboard.png)
 
