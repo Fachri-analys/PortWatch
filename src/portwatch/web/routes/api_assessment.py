@@ -36,6 +36,12 @@ class ScenarioVerifyRequest(BaseModel):
     evidence: str = Field(..., min_length=1, description="Analyst verification evidence/notes")
 
 
+class SecurityTestRunRequest(BaseModel):
+    authorized: bool = Field(default=False, description="Explicit operator authorization to execute local validation tests")
+    authorized_by: str = Field(default="", description="Operator name or authorization reference")
+    test_ids: Optional[list[str]] = Field(default=None, description="Optional subset of test IDs to run")
+
+
 class BaselineCompareRequest(BaseModel):
     baseline_path: str = Field(..., description="Path to saved baseline JSON file")
 
@@ -137,6 +143,39 @@ async def evaluate_detection_metrics(service: PortWatchService = Depends(get_ser
     """Calculate detection metrics (Precision, Recall, Accuracy, F1) from verified scenarios."""
     metrics = service.run_detection_evaluation()
     return serialize_data(metrics)
+
+
+@router.get("/tests")
+async def get_security_tests(service: PortWatchService = Depends(get_service)) -> dict[str, Any]:
+    """Return real Security Testing & Validation catalog/results and coverage matrix."""
+    return {
+        "tests": serialize_data(service.get_security_tests()),
+        "matrix": serialize_data(service.get_security_test_matrix()),
+    }
+
+
+@router.post("/tests/run")
+async def run_security_tests(
+    payload: SecurityTestRunRequest,
+    service: PortWatchService = Depends(get_service),
+) -> dict[str, Any]:
+    """Execute real, safe, authorized local security validation tests."""
+    try:
+        results = await asyncio.to_thread(
+            service.run_security_tests,
+            authorized=payload.authorized,
+            authorized_by=payload.authorized_by,
+            test_ids=payload.test_ids,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {
+        "status": "success",
+        "tests": serialize_data(results),
+        "matrix": serialize_data(service.get_security_test_matrix()),
+    }
 
 
 @router.post("/correlate")

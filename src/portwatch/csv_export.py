@@ -116,12 +116,37 @@ def export_control_checks(session: AssessmentSession, output_dir: Path) -> Path:
     return path
 
 
+def export_security_tests(session: AssessmentSession, output_dir: Path) -> Path:
+    path = output_dir / "security_tests.csv"
+    rows = [
+        [
+            t.test_id, t.name, t.module, t.category, t.status.value,
+            t.detection_result, t.validation_outcome, " | ".join(t.evidence),
+            t.findings_count, ", ".join(t.finding_ids),
+            t.authorized, t.authorized_by, t.executed_at, t.duration_ms, t.error_detail,
+        ]
+        for t in session.security_tests
+    ]
+    _write_csv(
+        path,
+        [
+            "Test ID", "Name", "Module", "Category", "Status",
+            "Detection Result", "Validation Outcome", "Evidence",
+            "Findings Count", "Finding IDs", "Authorized",
+            "Authorized By", "Executed At", "Duration (ms)", "Error Detail",
+        ],
+        rows,
+    )
+    return path
+
+
 def export_all(session: AssessmentSession, output_dir: Path) -> list[Path]:
     paths = [
         export_findings(session, output_dir),
         export_devices(session, output_dir),
         export_events(session, output_dir),
         export_control_checks(session, output_dir),
+        export_security_tests(session, output_dir),
     ]
     log.info("CSV export: %d file(s) written to %s", len(paths), output_dir)
     return paths

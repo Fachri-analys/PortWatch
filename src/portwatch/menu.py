@@ -42,6 +42,7 @@ from . import (
     retention,
     rules,
     security_control_validation,
+    security_testing,
     smart_advisor,
     usb_recon,
 )
@@ -61,10 +62,10 @@ PortWatch — Windows Security Assessment Toolkit
 --------------------------------------------------
  1) USB Reconnaissance
  2) HID Assessment
- 3) Attack Simulation (scenario tracking, consent-gated)
+ 3) Security Testing & Validation (authorized local endpoint)
  4) Security Control Validation
  5) Event Investigation
- 6) Detection Evaluation
+ 6) Security Testing Matrix & Detection Evaluation
  7) View Session Summary
  8) Generate HTML Report
  9) Export CSV
@@ -220,44 +221,45 @@ class PortWatchApp:
                     print(f"    [{f.finding_id}] Verify: {f.verify_command}")
 
     def run_attack_simulation(self) -> None:
-        use_template = _confirm(
-            f"Use a scenario template? ({', '.join(attack_simulation.list_scenario_templates())})"
+        print("\n=== Security Testing & Validation (Local Endpoint) ===")
+        for idx, (tid, spec) in enumerate(security_testing.TEST_CATALOG.items(), start=1):
+            print(f"  {idx}) [{spec.module}] {spec.name} ({tid})")
+        if not _confirm("Confirm explicit authorization to execute safe local validation tests?"):
+            print("Execution aborted: explicit authorization is required.")
+            return
+        auth_by = _prompt(f"Authorized by [{self.session.operator}]: ") or self.session.operator
+        sel = _prompt("Enter test numbers comma-separated or press Enter for ALL: ")
+        test_ids = None
+        if sel:
+            keys = list(security_testing.TEST_CATALOG.keys())
+            chosen: list[str] = []
+            for tok in sel.split(","):
+                tok = tok.strip()
+                if tok.isdigit() and 1 <= int(tok) <= len(keys):
+                    chosen.append(keys[int(tok) - 1])
+                elif tok in security_testing.TEST_CATALOG:
+                    chosen.append(tok)
+            if not chosen:
+                print("No valid test IDs selected.")
+                return
+            test_ids = chosen
+
+        results = security_testing.execute_security_tests(
+            self.session,
+            authorized=True,
+            authorized_by=auth_by,
+            test_ids=test_ids,
+            allowlist=list(self.ruleset.usb_allowlist) if self.ruleset.usb_allowlist else None,
+            canary_records=self.canary_records,
         )
-        if use_template:
-            key = _prompt("Template key: ")
-            try:
-                custom_name = _prompt("Scenario name [use template key]: ") or None
-                scenario = attack_simulation.build_scenario_from_template(key, custom_name)
-            except KeyError as exc:
-                print(str(exc))
-                return
-            name = scenario.name
-        else:
-            name = _prompt("Scenario name: ")
-            if not name:
-                print("Scenario name required.")
-                return
-            desc = _prompt("Scenario description: ")
-            expected = _confirm("Should this scenario be detected by controls (expected_detection)?")
-            scenario = attack_simulation.build_scenario(name, desc, expected)
-
-        if _confirm("Write a benign proof-of-execution marker file for this scenario?"):
-            target = _prompt(f"Target directory [{self.output_dir / 'markers'}]: ") or str(self.output_dir / "markers")
-            confirmed = _confirm(f"CONFIRM: write marker file to {target}")
-            path = attack_simulation.write_benign_marker(Path(target), name, confirmed=confirmed)
-            if path:
-                print(f"Marker written: {path}")
-
-        self.session.detection_scenarios.append(scenario)
-        self.session.methods_used.append("Controlled scenario tracking via scenario library (no offensive payload executed)")
-
-        if _confirm("Verify the actual detection outcome now (per SIEM/EDR review)? (choose No to leave Pending)"):
-            actual = _confirm("Was this scenario actually detected?")
-            evidence = _prompt("Evidence/notes (required for verified results): ")
-            attack_simulation.record_actual_detection(scenario, actual, evidence)
-            print(f"Scenario recorded and verified: {scenario.verification_status.value}")
-        else:
-            print("Scenario recorded as Pending verification -- it will be excluded from detection metrics until verified.")
+        m = security_testing.compute_test_matrix(results)
+        print(f"\nCoverage: {m['executed_count']}/{m['total_tests']} ({m['coverage_pct']}%) | "
+              f"PASS={m['pass_count']} FAIL={m['fail_count']} NOT TESTED={m['not_tested_count']} ERROR={m['error_count']}")
+        for r in results:
+            print(f"  [{r.status.value:10}] {r.name} ({r.module}) — {r.validation_outcome}")
+            print(f"               Result: {r.detection_result} | Auth: {r.authorized_by or '-'} | Time: {r.executed_at or '-'}")
+            for ev in r.evidence:
+                print(f"               {ev}")
 
     def run_control_validation(self) -> None:
         results = security_control_validation.run_all_checks(
@@ -317,8 +319,14 @@ class PortWatchApp:
             print(f"Retrieved {len(timeline)} event record(s) from '{log_name}'.")
 
     def run_detection_evaluation(self) -> None:
+        tests = self.session.security_tests or security_testing.build_default_test_matrix()
+        m = security_testing.compute_test_matrix(tests)
+        pass_rate = f"{m['pass_rate_pct']:.1f}%" if m["pass_rate_pct"] is not None else "n/a"
+        print(f"\n  Security Testing & Validation Matrix ({m['executed_count']}/{m['total_tests']} executed, {m['coverage_pct']}% | Pass rate: {pass_rate})")
+        print(f"  PASS: {m['pass_count']} | FAIL: {m['fail_count']} | NOT TESTED: {m['not_tested_count']} | ERROR: {m['error_count']}")
+        for t in tests:
+            print(f"  - [{t.status.value:10}] {t.name} ({t.module}): {t.detection_result} | {t.validation_outcome}")
         if not self.session.detection_scenarios:
-            print("No detection scenarios recorded yet — use Attack Simulation first.")
             return
         metrics = detection_evaluation.evaluate(self.session.detection_scenarios)
         if metrics.verified_total == 0:

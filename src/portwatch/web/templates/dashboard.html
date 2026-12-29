@@ -158,21 +158,22 @@
     </div>
   </div>
 
-  <!-- Cell 5: Attack Simulation Lab (Span 4) -->
+  <!-- Cell 5: Security Testing & Validation Matrix (Span 4) -->
   <div class="bento-card bento-col-4">
     <div>
       <div class="bento-header">
-        <span class="bento-title">05 // ATTACK LAB</span>
-        <span class="bento-tag">MITRE T1091</span>
+        <span class="bento-title">05 // SECURITY TESTING</span>
+        <span class="bento-tag">LIVE VALIDATION</span>
       </div>
-      <div class="bento-value">{{ summary.scenario_count }}</div>
-      <div class="bento-subtext">Benign injection tests &amp; detection validation benchmarks</div>
+      {% set vm = summary.validation_summary %}
+      <div class="bento-value">{{ vm.executed_count }}<span style="font-size: 1.25rem; color: var(--text-muted);"> / {{ vm.total_tests }}</span></div>
+      <div class="bento-subtext">{{ vm.pass_count }} PASS &bull; {{ vm.fail_count }} FAIL &bull; {{ vm.not_tested_count }} NOT TESTED &bull; {{ vm.error_count }} ERR</div>
       <div style="margin-top: 0.85rem;">
-        <span class="telemetry-chip">VALIDATION: READY</span>
+        <a href="/scenarios" class="telemetry-chip" style="text-decoration: none;">COVERAGE: {{ vm.coverage_pct }}% &rarr;</a>
       </div>
     </div>
     <div class="bento-footer">
-      <span class="swiss-stamp" style="font-size: 0.65rem;">SIMULATION // MATRIX</span>
+      <span class="swiss-stamp" style="font-size: 0.65rem;">TESTING // MATRIX</span>
     </div>
   </div>
 

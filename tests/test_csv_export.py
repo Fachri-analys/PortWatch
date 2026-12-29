@@ -11,7 +11,7 @@ def test_export_all_creates_files(tmp_path):
                 confidence=ConfidenceLevel.POSSIBLE)
     )
     paths = csv_export.export_all(session, tmp_path)
-    assert len(paths) == 4
+    assert len(paths) == 5
     for p in paths:
         assert p.exists()
 

@@ -3,160 +3,163 @@
 {% block content %}
 <div class="toolbar">
   <div>
-    <div class="swiss-stamp" style="margin-bottom: 0.25rem;">[04 // ATTACK SIMULATION &amp; BENCHMARK]</div>
-    <h3 style="font-size: 1.35rem; font-weight: 800; letter-spacing: -0.03em;">Detection Evaluation &amp; Simulation</h3>
+    <div class="swiss-stamp" style="margin-bottom: 0.25rem;">[04 // REAL ENDPOINT SECURITY TESTING &amp; VALIDATION]</div>
+    <h3 style="font-size: 1.35rem; font-weight: 800; letter-spacing: -0.03em;">Security Testing &amp; Validation Matrix</h3>
     <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.2rem; font-family: var(--font-mono);">
-      VALIDATION SUITE: <code>{{ scenarios|length }} ATTACK SCENARIOS TRACKED</code>
+      LIVE COVERAGE: <code>{{ test_matrix.executed_count }} / {{ test_matrix.total_tests }} TESTS EXECUTED ({{ test_matrix.coverage_pct }}%)</code>
     </p>
   </div>
 </div>
 
-<!-- Bento Metrics Overview -->
+<!-- Bento Matrix Overview -->
 <div class="bento-grid">
   <div class="bento-card bento-col-3">
     <div class="bento-header">
-      <span class="bento-title">01 // VERIFIED</span>
-      <span class="bento-tag">TOTAL</span>
+      <span class="bento-title">01 // COVERAGE</span>
+      <span class="bento-tag">LOCAL ENDPOINT</span>
     </div>
-    <div class="bento-value">{{ metrics.verified_total or 0 }}</div>
-    <div class="bento-subtext">Excluded pending: {{ metrics.excluded_pending or 0 }}</div>
+    <div class="bento-value">{{ test_matrix.coverage_pct }}%</div>
+    <div class="bento-subtext">{{ test_matrix.executed_count }} of {{ test_matrix.total_tests }} checks executed</div>
   </div>
 
   <div class="bento-card bento-col-3">
     <div class="bento-header">
-      <span class="bento-title">02 // PRECISION / RECALL</span>
-      <span class="bento-tag">RATIO</span>
+      <span class="bento-title">02 // PASS</span>
+      <span class="bento-tag">VALIDATED</span>
     </div>
-    <div class="bento-value" style="font-size: 2rem;">
-      {{ '%.2f'|format(metrics.precision) if metrics.precision is defined and metrics.precision is not none else '—' }} <span style="color: var(--text-muted); font-size: 1.25rem;">/</span>
-      {{ '%.2f'|format(metrics.recall) if metrics.recall is defined and metrics.recall is not none else '—' }}
+    <div class="bento-value" style="color: var(--status-pass);">{{ test_matrix.pass_count }}</div>
+    <div class="bento-subtext">
+      Pass rate: {{ '%.1f%%'|format(test_matrix.pass_rate_pct) if test_matrix.pass_rate_pct is not none else '—' }}
     </div>
-    <div class="bento-subtext">TP: {{ metrics.true_positive or 0 }} &bull; FP: {{ metrics.false_positive or 0 }}</div>
   </div>
 
   <div class="bento-card bento-col-3">
     <div class="bento-header">
-      <span class="bento-title">03 // ACCURACY</span>
-      <span class="bento-tag">METRIC</span>
+      <span class="bento-title">03 // FAIL</span>
+      <span class="bento-tag">FINDINGS</span>
     </div>
-    <div class="bento-value" style="font-size: 2rem; color: var(--status-pass);">
-      {{ '%.2f'|format(metrics.accuracy) if metrics.accuracy is defined and metrics.accuracy is not none else '—' }}
-    </div>
-    <div class="bento-subtext">TN: {{ metrics.true_negative or 0 }} &bull; FN: {{ metrics.false_negative or 0 }}</div>
+    <div class="bento-value" style="color: var(--status-critical);">{{ test_matrix.fail_count }}</div>
+    <div class="bento-subtext">Confirmed gaps or active detections</div>
   </div>
 
   <div class="bento-card bento-col-3">
     <div class="bento-header">
-      <span class="bento-title">04 // F1 SCORE</span>
-      <span class="bento-tag">HARMONIC</span>
+      <span class="bento-title">04 // NOT TESTED / ERR</span>
+      <span class="bento-tag">STATUS</span>
     </div>
-    <div class="bento-value" style="font-size: 2rem; color: var(--status-medium);">
-      {{ '%.2f'|format(metrics.f1_score) if metrics.f1_score is defined and metrics.f1_score is not none else '—' }}
-    </div>
-    <div class="bento-subtext">Harmonic balance of precision &amp; recall</div>
+    <div class="bento-value">{{ test_matrix.not_tested_count }} <span style="color: var(--text-muted); font-size: 1.25rem;">/ {{ test_matrix.error_count }}</span></div>
+    <div class="bento-subtext">{{ test_matrix.not_tested_count }} not tested &bull; {{ test_matrix.error_count }} error</div>
   </div>
 </div>
 
-<!-- Add Scenario Form Card -->
+<!-- Authorized Execution Control Card -->
 <div class="card" style="margin-bottom: 2rem;">
   <div style="border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.85rem; margin-bottom: 1.25rem;">
     <h4 style="font-size: 0.95rem; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary);">
-      Record Controlled Attack Simulation
+      Authorized Local Endpoint Security Validation
     </h4>
     <p style="font-size: 0.775rem; color: var(--text-muted); margin-top: 0.15rem;">
-      Document benign scenario injections to evaluate sensor accuracy and alert generation
+      Runs safe, non-destructive validation across USB/HID Recon, BadUSB Detection, KeystrokeShield, Exfiltration Detection, and Endpoint Security Controls.
     </p>
   </div>
-  
-  <form id="scenario-form" onsubmit="event.preventDefault(); createScenario();">
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; margin-bottom: 1.25rem;">
+
+  <form id="security-test-form" onsubmit="event.preventDefault(); runSecurityTests();">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; margin-bottom: 1.25rem;">
       <div class="form-group">
-        <label for="sc_name" class="form-label">Scenario Name *</label>
-        <input type="text" id="sc_name" class="form-input" placeholder="e.g. Rubber Ducky Keystroke Injection" required>
+        <label for="auth_reference" class="form-label">Operator / Authorization Reference</label>
+        <input type="text" id="auth_reference" class="form-input" placeholder="e.g. SOC-Analyst / ROE-2026-01">
       </div>
-      <div class="form-group">
-        <label for="sc_template" class="form-label">Predefined Template (Optional)</label>
-        <select id="sc_template" class="form-select">
-          <option value="">Custom Scenario (No Template)</option>
-          <option value="unauthorized_hid">Unauthorized Programmable HID</option>
-          <option value="unencrypted_usb">Unencrypted USB Mass Storage Exfil</option>
-          <option value="autorun_attempt">USB Autorun / Shortcut Execution</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="sc_expected" class="form-label">Expected Detection Outcome</label>
-        <select id="sc_expected" class="form-select">
-          <option value="true">Should be Detected (True Positive)</option>
-          <option value="false">Expected Bypass / Miss (True Negative)</option>
-        </select>
+      <div class="form-group" style="display: flex; align-items: flex-end;">
+        <label for="auth_confirm" style="display: flex; align-items: center; gap: 0.65rem; cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--text-primary); padding: 0.55rem 0;">
+          <input type="checkbox" id="auth_confirm" style="width: 18px; height: 18px; accent-color: #111111; cursor: pointer;">
+          I confirm explicit authorization to run safe local endpoint validation tests.
+        </label>
       </div>
     </div>
-    
-    <div style="display: flex; gap: 0.75rem; align-items: center; justify-content: flex-end;">
-      <button type="submit" id="btn-record-scenario" class="btn btn-primary">
-        <span>Record Scenario</span>
+
+    <div style="display: flex; gap: 0.75rem; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+      <div style="font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary);">
+        Select tests below or run the full suite. All results are persisted to the active session &amp; reports.
+      </div>
+      <button type="submit" id="btn-run-security-tests" class="btn btn-primary">
+        <span>Run Authorized Validation Suite</span>
       </button>
     </div>
   </form>
 </div>
 
-<!-- Scenarios Table -->
+<!-- Security Testing & Validation Matrix Table -->
 <div class="table-container">
   <table>
     <thead>
       <tr>
-        <th style="min-width: 200px;">Scenario Name</th>
-        <th>Description</th>
-        <th style="width: 130px;">Expected</th>
-        <th style="width: 130px;">Actual Sensor</th>
-        <th style="width: 150px;">Matrix Status</th>
-        <th>Recorded Evidence</th>
+        <th style="width: 44px; text-align: center;">Run</th>
+        <th style="min-width: 220px;">Test Case &amp; Module</th>
+        <th style="width: 130px;">Status</th>
+        <th style="min-width: 180px;">Detection Result</th>
+        <th style="min-width: 180px;">Validation Outcome</th>
+        <th style="min-width: 260px;">Collected Evidence</th>
+        <th style="width: 110px;">Action</th>
       </tr>
     </thead>
     <tbody>
-      {% for s in scenarios %}
+      {% for t in security_tests %}
       <tr>
-        <td><strong style="color: var(--text-primary); font-weight: 600;">{{ s.name }}</strong></td>
-        <td style="font-size: 0.825rem; color: var(--text-secondary); max-width: 260px; line-height: 1.4;">
-          {{ s.description or '—' }}
+        <td style="text-align: center;">
+          <input type="checkbox" class="test-select-cb" value="{{ t.test_id }}" checked aria-label="Select {{ t.name }}" style="width: 16px; height: 16px; accent-color: #111111; cursor: pointer;">
         </td>
         <td>
-          {% if s.expected_detection %}
-            <span class="badge badge-pass"><span class="badge-dot"></span> Expected</span>
+          <strong style="color: var(--text-primary); font-weight: 700;">{{ t.name }}</strong>
+          <div style="margin-top: 0.25rem; display: flex; gap: 0.4rem; flex-wrap: wrap;">
+            <span class="swiss-stamp" style="font-size: 0.65rem;">{{ t.module }}</span>
+            <span class="swiss-tag" style="font-size: 0.62rem;">{{ t.category }}</span>
+          </div>
+          <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.35rem; line-height: 1.4;">
+            {{ t.description }}
+          </div>
+        </td>
+        <td>
+          {% if t.status.value == 'PASS' %}
+            <span class="badge badge-pass"><span class="badge-dot"></span> PASS</span>
+          {% elif t.status.value == 'FAIL' %}
+            <span class="badge badge-fail"><span class="badge-dot"></span> FAIL</span>
+          {% elif t.status.value == 'ERROR' %}
+            <span class="badge badge-critical"><span class="badge-dot"></span> ERROR</span>
           {% else %}
-            <span class="badge badge-info"><span class="badge-dot"></span> Excluded</span>
+            <span class="badge badge-unknown"><span class="badge-dot"></span> NOT TESTED</span>
           {% endif %}
-        </td>
-        <td>
-          {% if s.verification_status.value == 'Pending verification' %}
-            <span class="badge badge-unknown"><span class="badge-dot"></span> Pending</span>
-          {% elif s.actual_detection is true %}
-            <span class="badge badge-pass"><span class="badge-dot"></span> Detected</span>
-          {% else %}
-            <span class="badge badge-fail"><span class="badge-dot"></span> Missed</span>
-          {% endif %}
-        </td>
-        <td>
-          <span class="badge badge-info" style="font-size: 0.68rem;">{{ s.verification_status.value }}</span>
-          {% if s.verification_status.value == 'Pending verification' %}
-            <div style="display: flex; gap: 0.35rem; margin-top: 0.4rem; flex-wrap: wrap;">
-              <button type="button" class="btn btn-secondary" style="font-size: 0.7rem; padding: 0.22rem 0.5rem;" onclick="verifyScenario({{ loop.index0 }}, true)">
-                Mark Detected
-              </button>
-              <button type="button" class="btn btn-secondary" style="font-size: 0.7rem; padding: 0.22rem 0.5rem;" onclick="verifyScenario({{ loop.index0 }}, false)">
-                Mark Missed
-              </button>
+          {% if t.executed_at %}
+            <div style="font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); margin-top: 0.35rem;">
+              {{ t.executed_at }} ({{ t.duration_ms }}ms)
             </div>
           {% endif %}
         </td>
-        <td style="font-size: 0.8rem; color: var(--text-muted);">
-          {{ s.evidence or '—' }}
+        <td style="font-size: 0.8rem; color: var(--text-primary);">
+          {{ t.detection_result }}
         </td>
-      </tr>
-      {% else %}
-      <tr>
-        <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 2.75rem;">
-          No detection scenarios recorded yet. Add a controlled test using the form above.
+        <td style="font-size: 0.8rem; color: var(--text-secondary);">
+          {{ t.validation_outcome }}
+          {% if t.error_detail %}
+            <div style="color: var(--status-critical); font-family: var(--font-mono); font-size: 0.72rem; margin-top: 0.25rem;">
+              {{ t.error_detail }}
+            </div>
+          {% endif %}
+        </td>
+        <td style="font-size: 0.76rem; color: var(--text-secondary); font-family: var(--font-mono); line-height: 1.45;">
+          {% if t.evidence %}
+            <ul style="margin: 0; padding-left: 1.1rem;">
+              {% for ev in t.evidence[:4] %}
+                <li>{{ ev }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <span style="color: var(--text-muted);">No evidence collected yet.</span>
+          {% endif %}
+        </td>
+        <td>
+          <button type="button" class="btn btn-secondary" style="font-size: 0.72rem; padding: 0.28rem 0.6rem;" onclick="runSingleTest('{{ t.test_id }}')">
+            Run Check
+          </button>
         </td>
       </tr>
       {% endfor %}
@@ -167,45 +170,59 @@
 
 {% block scripts %}
 <script>
-  async function createScenario() {
-    const btn = document.getElementById('btn-record-scenario');
-    const nameInput = document.getElementById('sc_name');
-    const name = nameInput.value.trim();
-    if (!name) {
-      showToast('Scenario name is required', 'error');
-      nameInput.focus();
+  function _getAuthPayload() {
+    const authBox = document.getElementById('auth_confirm');
+    if (!authBox.checked) {
+      showToast('Explicit authorization checkbox must be checked before running validation tests.', 'error');
+      authBox.focus();
+      return null;
+    }
+    return {
+      authorized: true,
+      authorized_by: document.getElementById('auth_reference').value.trim()
+    };
+  }
+
+  async function runSecurityTests() {
+    const auth = _getAuthPayload();
+    if (!auth) return;
+
+    const selected = Array.from(document.querySelectorAll('.test-select-cb:checked')).map(el => el.value);
+    if (selected.length === 0) {
+      showToast('Select at least one validation test case.', 'error');
       return;
     }
-    const template = document.getElementById('sc_template').value || null;
-    const expected = document.getElementById('sc_expected').value === 'true';
 
+    const btn = document.getElementById('btn-run-security-tests');
     btn.disabled = true;
-    btn.innerHTML = `<span class="spinner"></span> Recording...`;
+    btn.innerHTML = `<span class="spinner"></span> Executing Validation...`;
     try {
-      await apiPost('/api/assessment/scenarios', {
-        name: name,
-        expected_detection: expected,
-        template_key: template
+      const res = await apiPost('/api/assessment/tests/run', {
+        ...auth,
+        test_ids: selected
       });
-      showToast('Scenario recorded successfully', 'success');
-      setTimeout(() => location.reload(), 800);
+      const m = res.matrix || {};
+      showToast(`Validation complete: ${m.pass_count || 0} PASS, ${m.fail_count || 0} FAIL, ${m.error_count || 0} ERROR`, 'success');
+      setTimeout(() => location.reload(), 700);
     } catch (err) {
-      // Toast displayed by apiPost
       btn.disabled = false;
-      btn.innerHTML = `<span>Record Scenario</span>`;
+      btn.innerHTML = `<span>Run Authorized Validation Suite</span>`;
     }
   }
 
-  async function verifyScenario(index, detected) {
-    const label = detected ? 'terdeteksi oleh SIEM/EDR' : 'lolos (tidak terdeteksi)';
-    const evidence = window.prompt(`Masukkan bukti/catatan verifikasi bahwa skenario ini ${label}:`, detected ? 'Alert tercatat di SIEM/Event Log' : 'Tidak ada alert tercatat pada jendela waktu pengujian');
-    if (!evidence || !evidence.trim()) return;
-    await apiPost(`/api/assessment/scenarios/${index}/verify`, {
-      actual_detection: detected,
-      evidence: evidence.trim()
-    });
-    showToast('Scenario verification saved', 'success');
-    setTimeout(() => location.reload(), 700);
+  async function runSingleTest(testId) {
+    const auth = _getAuthPayload();
+    if (!auth) return;
+    try {
+      await apiPost('/api/assessment/tests/run', {
+        ...auth,
+        test_ids: [testId]
+      });
+      showToast(`Validation test '${testId}' completed`, 'success');
+      setTimeout(() => location.reload(), 600);
+    } catch (err) {
+      // Toast handled by apiPost
+    }
   }
 </script>
 {% endblock %}

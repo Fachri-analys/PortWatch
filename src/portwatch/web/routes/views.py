@@ -103,12 +103,16 @@ async def view_events(request: Request, service: PortWatchService = Depends(get_
 @router.get("/scenarios", response_class=HTMLResponse)
 async def view_scenarios(request: Request, service: PortWatchService = Depends(get_service)) -> HTMLResponse:
     metrics = service.run_detection_evaluation()
+    security_tests = service.get_security_tests()
+    test_matrix = service.get_security_test_matrix()
     return templates.TemplateResponse(
         request=request,
         name="scenarios.html",
         context={
-            "page_title": "Simulation & Detection Evaluation",
+            "page_title": "Security Testing & Matrix",
             "active_page": "scenarios",
+            "security_tests": security_tests,
+            "test_matrix": test_matrix,
             "scenarios": service.session.detection_scenarios,
             "metrics": metrics,
         },

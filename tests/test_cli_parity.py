@@ -37,3 +37,23 @@ def test_cli_mock_end_to_end_parity_workflow(tmp_path: Path, monkeypatch):
     assert len(app.session.devices) >= 1
     assert len(app.session.findings) >= 1
     assert len(app.canary_records) == 1
+
+
+def test_cli_security_testing_and_matrix_parity(tmp_path: Path, monkeypatch, capsys):
+    app = PortWatchApp(use_mock=False)
+    app.output_dir = tmp_path
+
+    # Authorize Option 3: confirm="y", authorized_by="CLI-Tester", test_ids="1,3"
+    inputs = iter(["y", "CLI-Tester", "1,3"])
+    monkeypatch.setattr("builtins.input", lambda _prompt: next(inputs))
+
+    app.run_attack_simulation()
+    app.run_detection_evaluation()
+
+    out = capsys.readouterr().out
+    assert "Security Testing & Validation Matrix" in out
+    assert "2/6 executed" in out
+    assert len(app.session.security_tests) == 6
+    executed = [t for t in app.session.security_tests if t.executed_at]
+    assert len(executed) == 2
+    assert all(t.authorized_by == "CLI-Tester" for t in executed)

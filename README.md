@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Version" src="https://img.shields.io/badge/version-2.1.1-0f172a?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-047857?style=flat-square">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-387%20passed-047857?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-393%20passed-047857?style=flat-square">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-334155?style=flat-square">
 </p>
 
@@ -45,6 +45,7 @@ Antarmuka web menggunakan desain **Experimental Editorial Brutalism** (kanvas Ve
 | **Non-USB Physical Vectors** | Mengecek kebijakan Kernel DMA Protection (`DmaGuard`), Bluetooth HID aktif, dan pembaca kartu SD/MMC yang bisa melewati aturan `USBSTOR`. |
 | **Canary Tripwire & DFIR Hunt** | Menyebar file umpan ber-hash SHA-256 untuk mendeteksi penyalinan ke drive removable (`CRITICAL`), mengumpulkan artefak `MountedDevices`/`USBSTOR`, dan mengekspor aturan bergaya USBGuard untuk Linux. |
 | **Security Control Validation** | Memeriksa 12 kontrol keamanan Windows secara paralel (~9 detik): Autorun, Write-Block USB, Defender, BitLocker, UAC, SMBv1, RDP NLA, Firewall, WDigest, dan Windows Update. |
+| **Security Testing & Validation Matrix** | Menjalankan 6 pengujian keamanan nyata yang terotorisasi langsung pada endpoint lokal (USB/HID, BadUSB, KeystrokeShield, Exfiltration, Controls, Canary Tripwire) dengan status `PASS`, `FAIL`, `NOT TESTED`, dan `ERROR` serta bukti verifikasi manual. |
 | **Event Correlation & Anti-Duplikat** | Memfilter noise PnP virtual (`SWD\`, `ROOT\`), mengorelasikan temuan dengan Event Log, dan menggabungkan temuan berulang via `merge_findings`. |
 | **Incident Storyline & Playbook** | Menghitung *Blast-Radius Score* (0–100) dan menyusun perintah PowerShell siap salin untuk hashing forensik, isolasi perangkat, hardening kebijakan, dan rollback. |
 | **Smart Allowlist Advisor** | Membuat draf `rules.json` berisi perangkat aman dengan masa berlaku 90 hari (`expires_at`), otomatis mengecualikan storage dan perangkat berisiko. |

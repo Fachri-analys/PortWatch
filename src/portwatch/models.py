@@ -268,6 +268,38 @@ class VerificationStatus(str, Enum):
     VERIFIED_NOT_DETECTED = "Verified: not detected"
 
 
+class TestExecutionStatus(str, Enum):
+    """Real security test execution status for Security Testing & Validation."""
+
+    PASS = "PASS"
+    FAIL = "FAIL"
+    NOT_TESTED = "NOT TESTED"
+    ERROR = "ERROR"
+
+
+@dataclass
+class SecurityTestResult:
+    """Outcome of a single real, authorized local endpoint security validation test."""
+
+    test_id: str
+    name: str
+    module: str
+    category: str
+    description: str
+    status: TestExecutionStatus = TestExecutionStatus.NOT_TESTED
+    detection_result: str = "Not executed"
+    validation_outcome: str = "Awaiting authorized execution"
+    evidence: list[str] = field(default_factory=list)
+    findings_count: int = 0
+    finding_ids: list[str] = field(default_factory=list)
+    control_references: list[str] = field(default_factory=list)
+    authorized: bool = False
+    authorized_by: str = ""
+    executed_at: str = ""
+    duration_ms: int = 0
+    error_detail: str = ""
+
+
 @dataclass
 class DetectionScenario:
     name: str
@@ -467,6 +499,7 @@ class AssessmentSession:
     events: list[EventRecord] = field(default_factory=list)
     control_checks: list[ControlCheckResult] = field(default_factory=list)
     detection_scenarios: list[DetectionScenario] = field(default_factory=list)
+    security_tests: list[SecurityTestResult] = field(default_factory=list)
     drift_items: list[DriftItem] = field(default_factory=list)
     limitations: list[str] = field(default_factory=list)
     methods_used: list[str] = field(default_factory=list)

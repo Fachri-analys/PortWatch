@@ -33,6 +33,7 @@ from . import (
     platform_check,
     post_unplug_forensics,
     report,
+    security_testing,
     research_defenses,
     retention,
     rules,
@@ -69,8 +70,8 @@ from .models import (
     EventRecord,
     Finding,
     merge_findings,
-    Finding,
     RiskLevel,
+    SecurityTestResult,
     USBDevice,
 )
 from .plugins import registry
@@ -216,6 +217,7 @@ class PortWatchService:
                 },
                 "event_count": len(s.events),
                 "scenario_count": len(s.detection_scenarios),
+                "validation_summary": security_testing.compute_test_matrix(s.security_tests),
                 "drift_count": len(s.drift_items),
                 "artifacts_count": len(s.custody_log),
                 "methods_used": s.methods_used,
@@ -511,6 +513,37 @@ class PortWatchService:
             scenario = self.session.detection_scenarios[index]
             attack_simulation.record_actual_detection(scenario, actual_detection, evidence)
             return scenario
+
+    def get_security_tests(self) -> list[SecurityTestResult]:
+        """Return current security validation tests (defaulting to NOT TESTED matrix)."""
+        with self._lock:
+            if not self.session.security_tests:
+                self.session.security_tests = security_testing.build_default_test_matrix()
+            return list(self.session.security_tests)
+
+    def get_security_test_matrix(self) -> dict[str, Any]:
+        """Return real test coverage and PASS/FAIL/NOT TESTED/ERROR matrix summary."""
+        with self._lock:
+            return security_testing.compute_test_matrix(self.session.security_tests)
+
+    def run_security_tests(
+        self,
+        *,
+        authorized: bool,
+        authorized_by: str = "",
+        test_ids: Optional[list[str]] = None,
+    ) -> list[SecurityTestResult]:
+        """Execute real, authorized local endpoint security validation tests."""
+        with self._lock:
+            allowlist = list(self.ruleset.usb_allowlist) if self.ruleset.usb_allowlist else None
+            return security_testing.execute_security_tests(
+                self.session,
+                authorized=authorized,
+                authorized_by=authorized_by,
+                test_ids=test_ids,
+                allowlist=allowlist,
+                canary_records=self.canary_records,
+            )
 
     def run_correlation(self) -> list[CorrelationResult]:
         """Correlate recorded findings with Windows event log timeline to suppress false positives."""

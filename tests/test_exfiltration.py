@@ -12,7 +12,8 @@ from portwatch.service import PortWatchService
 from portwatch.web.app import create_app
 
 
-def test_exfiltration_flags_unallowlisted_usbstor_when_write_block_disabled():
+def test_exfiltration_flags_unallowlisted_usbstor_when_write_block_disabled(monkeypatch):
+    monkeypatch.setattr("portwatch.exfiltration_analysis._query_removable_volumes", lambda use_mock=False: [])
     dev = USBDevice(
         device_id="USBSTOR\\DISK&VEN_KINGSTON\\001",
         vendor_id="0951",
@@ -40,7 +41,8 @@ def test_exfiltration_flags_unallowlisted_usbstor_when_write_block_disabled():
     assert "Get-PnpDevice" in findings[0].verify_command
 
 
-def test_exfiltration_skips_allowlisted_storage_low_false_positive():
+def test_exfiltration_skips_allowlisted_storage_low_false_positive(monkeypatch):
+    monkeypatch.setattr("portwatch.exfiltration_analysis._query_removable_volumes", lambda use_mock=False: [])
     dev = USBDevice(
         device_id="USBSTOR\\DISK&VEN_CORP\\999",
         vendor_id="0951",
@@ -56,7 +58,8 @@ def test_exfiltration_skips_allowlisted_storage_low_false_positive():
     assert findings == []
 
 
-def test_exfiltration_flags_covert_rndis_channel():
+def test_exfiltration_flags_covert_rndis_channel(monkeypatch):
+    monkeypatch.setattr("portwatch.exfiltration_analysis._query_removable_volumes", lambda use_mock=False: [])
     dev = USBDevice(
         device_id="USB\\VID_1234&PID_5678\\RNDIS1",
         vendor_id="1234",
@@ -123,7 +126,8 @@ def test_agent_emits_exfiltration_alert_on_usbstor_arrival(monkeypatch):
     assert any(e.get("event_type") == "usb_exfiltration_alert" for e in events)
 
 
-def test_exfiltration_skips_disconnected_historical_usbstor():
+def test_exfiltration_skips_disconnected_historical_usbstor(monkeypatch):
+    monkeypatch.setattr("portwatch.exfiltration_analysis._query_removable_volumes", lambda use_mock=False: [])
     dev = USBDevice(
         device_id="USBSTOR\\DISK&VEN_OLD\\000",
         vendor_id="0781",
@@ -139,7 +143,8 @@ def test_exfiltration_skips_disconnected_historical_usbstor():
     assert findings == []
 
 
-def test_exfiltration_skips_storage_when_write_block_pass():
+def test_exfiltration_skips_storage_when_write_block_pass(monkeypatch):
+    monkeypatch.setattr("portwatch.exfiltration_analysis._query_removable_volumes", lambda use_mock=False: [])
     dev = USBDevice(
         device_id="USBSTOR\\DISK&VEN_KINGSTON\\001",
         vendor_id="0951",

@@ -153,6 +153,50 @@ def _render_events_table(session: AssessmentSession) -> str:
     )
 
 
+def _render_security_testing_matrix(session: AssessmentSession) -> str:
+    from .security_testing import compute_test_matrix
+
+    if not session.security_tests:
+        return "<p class='muted'>No real security validation tests were executed in this session.</p>"
+
+    m = compute_test_matrix(session.security_tests)
+    status_colors = {
+        "PASS": "#16a34a",
+        "FAIL": "#dc2626",
+        "ERROR": "#991b1b",
+        "NOT TESTED": "#6b7280",
+    }
+    rows = []
+    for t in session.security_tests:
+        st = t.status.value
+        color = status_colors.get(st, "#6b7280")
+        ev_text = "; ".join(t.evidence[:3]) if t.evidence else "—"
+        refs_text = ", ".join(t.control_references) if t.control_references else "—"
+        rows.append(
+            f"<tr><td><strong>{_esc(t.name)}</strong><br><span class='muted'>{_esc(t.module)} &middot; {_esc(refs_text)}</span></td>"
+            f"<td><span class='badge' style='background:{color}'>{_esc(st)}</span></td>"
+            f"<td>{_esc(t.detection_result)}</td>"
+            f"<td>{_esc(t.validation_outcome)}</td>"
+            f"<td>{_esc(ev_text)}</td>"
+            f"<td>{_esc(t.authorized_by or '—')}<br><span class='muted'>{_esc(t.executed_at or '—')}</span></td></tr>"
+        )
+
+    summary_grid = (
+        f"<div class='metrics-grid'>"
+        f"<div class='metric'><span>Coverage</span><strong>{m['coverage_pct']}%</strong></div>"
+        f"<div class='metric'><span>PASS</span><strong>{m['pass_count']}</strong></div>"
+        f"<div class='metric'><span>FAIL</span><strong>{m['fail_count']}</strong></div>"
+        f"<div class='metric'><span>NOT TESTED</span><strong>{m['not_tested_count']}</strong></div>"
+        f"<div class='metric'><span>ERROR</span><strong>{m['error_count']}</strong></div>"
+        f"</div>"
+    )
+    return (
+        "<table><thead><tr><th>Test Case &amp; Controls</th><th>Status</th><th>Detection Result</th>"
+        "<th>Validation Outcome</th><th>Collected Evidence &amp; Manual Verify</th><th>Authorized / Time</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table>{summary_grid}"
+    )
+
+
 def _render_detection_metrics(session: AssessmentSession) -> str:
     from .detection_evaluation import evaluate
     from .models import VerificationStatus
@@ -421,6 +465,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   </section>
 
   <section>
+    <h2>Security Testing &amp; Validation Matrix</h2>
+    {security_testing_matrix}
+  </section>
+
+  <section>
     <h2>Detection Evaluation</h2>
     {detection_metrics}
   </section>
@@ -487,6 +536,7 @@ def generate_html_report(session: AssessmentSession, output_path: Path, *, versi
         correlation_table=_render_correlation_table(session),
         devices_table=_render_devices_table(session),
         controls_table=_render_controls_table(session),
+        security_testing_matrix=_render_security_testing_matrix(session),
         detection_metrics=_render_detection_metrics(session),
         events_table=_render_events_table(session),
         limitations_html=limitations_html,

@@ -198,9 +198,45 @@ def generate_pdf_report(session: AssessmentSession, output_path: Path, *, versio
         story.append(ct)
         story.append(Spacer(1, 14))
 
-    # 5. Human-Factor & Physical Verification SOP
-    sop_section_num = "4" if session.control_checks else "3"
-    custody_section_num = "5" if session.control_checks else "4"
+    # 5. Security Testing & Validation Matrix (when run)
+    next_num = 4 if session.control_checks else 3
+    if session.security_tests:
+        story.append(Paragraph(f"{next_num}. Security Testing &amp; Validation Matrix", h2_style))
+        next_num += 1
+        test_data = [
+            [
+                Paragraph("Test Case &amp; Module", header_cell_style),
+                Paragraph("Status", header_cell_style),
+                Paragraph("Detection Result", header_cell_style),
+                Paragraph("Outcome &amp; Evidence", header_cell_style),
+            ]
+        ]
+        for t in session.security_tests:
+            ev_line = t.evidence[0] if t.evidence else ""
+            out_html = _xml_escape(t.validation_outcome)
+            if ev_line:
+                out_html += f"<br/><font size=6 color='#4b5563'>{_xml_escape(ev_line)}</font>"
+            test_data.append([
+                Paragraph(f"<b>{_xml_escape(t.name)}</b><br/><font size=7 color='#4b5563'>{_xml_escape(t.module)}</font>", cell_style),
+                _p(t.status.value),
+                _p(t.detection_result),
+                Paragraph(out_html, cell_style),
+            ])
+        ttable = Table(test_data, colWidths=[165, 65, 130, 180])
+        ttable.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#111827")),
+            ("ALIGN", (0, 0), (-1, -1), "LEFT"),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#e5e7eb")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f9fafb")]),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ]))
+        story.append(ttable)
+        story.append(Spacer(1, 10))
+
+    sop_section_num = str(next_num)
+    custody_section_num = str(next_num + 1)
     story.append(Paragraph(f"{sop_section_num}. Human-Factor &amp; Physical Verification SOP", h2_style))
     story.append(
         Paragraph(
